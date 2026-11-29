@@ -283,9 +283,7 @@ class EdgeAIWorker:
 
                 t0 = time.perf_counter()
 
-                # --- 1. Suy luận Model A: Nhận diện người (classes=[0] = person) ---
-                person_max_conf = 0.0
-                person_count = 0
+                # --- 1. Suy luận CẢ 2 MODEL trên ảnh GỐC sạch (chưa vẽ khung) ---
                 res_person = self.person_model.predict(
                     frame,
                     classes=[0],
@@ -296,6 +294,25 @@ class EdgeAIWorker:
                     verbose=False,
                 )[0]
 
+                res_fire = None
+                if self.fire_model is not None and self.fire_class_ids:
+                    res_fire = self.fire_model.predict(
+                        frame,
+                        classes=self.fire_class_ids,
+                        conf=CONF_FIRE,
+                        imgsz=640,
+                        device=self.device,
+                        half=self.use_half,
+                        verbose=False,
+                    )[0]
+
+                t1 = time.perf_counter()
+                infer_ms = (t1 - t0) * 1000.0
+                infer_times.append(infer_ms)
+
+                # --- 2. Vẽ khung SAU KHI cả 2 model đã suy luận xong ---
+                person_max_conf = 0.0
+                person_count = 0
                 for box in res_person.boxes:
                     conf = float(box.conf[0])
                     person_count += 1
@@ -309,18 +326,8 @@ class EdgeAIWorker:
                     cv2.putText(frame, label, (x1, max(20, y1 - 8)),
                                 cv2.FONT_HERSHEY_SIMPLEX, 0.6, color, 2)
 
-                # --- 2. Suy luận Model B (Plug-and-Play): Nhận diện cháy/khói nếu đã cắm ---
                 fire_max_conf = 0.0
-                if self.fire_model is not None and self.fire_class_ids:
-                    res_fire = self.fire_model.predict(
-                        frame,
-                        classes=self.fire_class_ids,
-                        conf=CONF_FIRE,
-                        imgsz=640,
-                        device=self.device,
-                        half=self.use_half,
-                        verbose=False,
-                    )[0]
+                if res_fire is not None:
                     for box in res_fire.boxes:
                         conf = float(box.conf[0])
                         cls_id = int(box.cls[0])
@@ -331,10 +338,6 @@ class EdgeAIWorker:
                         cv2.rectangle(frame, (x1, y1), (x2, y2), (0, 140, 255), 2)
                         cv2.putText(frame, f"{cls_name.upper()} {conf:.2f}", (x1, max(20, y1 - 8)),
                                     cv2.FONT_HERSHEY_SIMPLEX, 0.65, (0, 140, 255), 2)
-
-                t1 = time.perf_counter()
-                infer_ms = (t1 - t0) * 1000.0
-                infer_times.append(infer_ms)
 
                 # Tính FPS tổng (bao gồm cả đọc camera & vẽ khung)
                 now_ts = time.perf_counter()
