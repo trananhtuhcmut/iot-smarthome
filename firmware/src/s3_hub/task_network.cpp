@@ -6,6 +6,7 @@
 #include <esp_wifi.h>
 #include <PubSubClient.h>
 #include <ArduinoJson.h>
+#include "task_ota.h"
 
 static WiFiClient   wifiClient;
 static PubSubClient mqttClient(wifiClient);
@@ -185,6 +186,13 @@ static void onMqttMessage(char* topic, byte* payload, unsigned int length) {
     queueEspNowAction(TX_ALERT_LVGL);
     notifyWebClients();
   }
+  else if (strcmp(topic, TOPIC_CMD_OTA) == 0) {
+  const char* url   = doc["url"]     | "";
+  const char* ver   = doc["version"] | "";
+  const char* title = doc["title"]   | "";
+  uint32_t    size  = doc["size"]    | 0;
+  requestOtaUpdate(url, ver, title, size);
+}
 }
 
 static bool connectMqttOnce() {
@@ -204,6 +212,7 @@ static bool connectMqttOnce() {
     mqttClient.subscribe(TOPIC_CMD_SWITCH, 1);
     mqttClient.subscribe(TOPIC_CMD_MODE, 1);
     mqttClient.subscribe(TOPIC_AI_ALERT, 1);
+    mqttClient.subscribe(TOPIC_CMD_OTA, 1);
     publishHubStatus();
     lastStatusPubMs = millis();
     return true;
@@ -344,6 +353,18 @@ void TaskNetworkMqtt(void* pvParameters) {
           lastStatusPubMs = millis();
           publishHubStatus();
         }
+
+        if (xSemaphoreTake(xOtaStatusSem, 0) == pdTRUE) {
+        JsonDocument doc;
+        if (xSemaphoreTake(xStateMutex, pdMS_TO_TICKS(50)) == pdTRUE) {
+          doc["fw_state"] = otaStatusState;
+          doc["fw_error"] = otaStatusError;
+          xSemaphoreGive(xStateMutex);
+        }
+        char outBuf[160];
+        serializeJson(doc, outBuf, sizeof(outBuf));
+        mqttClient.publish(TOPIC_OTA_STATUS, outBuf, false);
+      }
         break;
       }
 

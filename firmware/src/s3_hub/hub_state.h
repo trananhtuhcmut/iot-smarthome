@@ -8,7 +8,7 @@
 #include "espnow_protocol.h"
 
 // ==================== CẤU HÌNH PHẦN CỨNG & MẠNG ====================
-#define NEO_PIN          48    // Đèn RGB NeoPixel tích hợp trên YoloUNO (ESP32-S3)
+#define NEO_PIN          45    // Đèn RGB NeoPixel tích hợp trên YoloUNO (ESP32-S3)
 #define LED_COUNT        1
 #define NEO_BRIGHTNESS   60    // Độ sáng 0-255
 #define PIN_BOOT_BTN     0     // Nút BOOT tích hợp (nhấn giữ 5s để reset NVS)
@@ -30,6 +30,8 @@ extern const char* TOPIC_HUB_STATUS;
 extern const char* TOPIC_CMD_SWITCH;
 extern const char* TOPIC_CMD_MODE;
 extern const char* TOPIC_AI_ALERT;
+extern const char* TOPIC_CMD_OTA;
+extern const char* TOPIC_OTA_STATUS;
 
 // ==================== ENUMS & STRUCTS DÙNG CHUNG ====================
 enum NetState : uint8_t {
@@ -108,6 +110,12 @@ extern volatile bool          provIpDelivered;
 extern volatile uint32_t      apShutdownAtMs;
 extern uint32_t               provStartAtMs;
 extern char                   provAssignedIp[20];
+
+
+extern SemaphoreHandle_t xOtaStatusSem;
+extern volatile bool     otaInProgress;
+extern char              otaStatusState[16];
+extern char              otaStatusError[64];
 
 // ==================== HÀM TIỆN ÍCH & QUẢN LÝ NVS ====================
 void        initHubIpc();

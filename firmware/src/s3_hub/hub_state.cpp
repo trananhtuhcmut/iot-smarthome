@@ -7,11 +7,14 @@ const char* TOPIC_HUB_STATUS = "smarthome/hub/status";
 const char* TOPIC_CMD_SWITCH = "smarthome/cmd/switch";
 const char* TOPIC_CMD_MODE   = "smarthome/cmd/mode";
 const char* TOPIC_AI_ALERT   = "smarthome/ai/alert";
+const char* TOPIC_CMD_OTA    = "smarthome/cmd/ota";
+const char* TOPIC_OTA_STATUS = "smarthome/hub/ota_status";
 
 SemaphoreHandle_t xStateMutex          = nullptr;
 SemaphoreHandle_t xConfigMutex         = nullptr;
 SemaphoreHandle_t xMqttPubTelemetrySem = nullptr;
 SemaphoreHandle_t xWsBroadcastSem      = nullptr;
+SemaphoreHandle_t xOtaStatusSem      = nullptr;
 QueueHandle_t     xEspNowRxQueue       = nullptr;
 QueueHandle_t     xEspNowTxQueue       = nullptr;
 
@@ -30,6 +33,9 @@ volatile bool          provIpDelivered    = false;
 volatile uint32_t      apShutdownAtMs     = 0;
 uint32_t               provStartAtMs      = 0;
 char                   provAssignedIp[20] = "";
+volatile bool     otaInProgress      = false;
+char              otaStatusState[16] = "";
+char              otaStatusError[64] = "";
 
 static AppConfig   appConfig = {"", "", "", DEFAULT_MQTT_PORT, "", ""};
 static Preferences prefs;
@@ -39,6 +45,7 @@ void initHubIpc() {
   xConfigMutex         = xSemaphoreCreateMutex();
   xMqttPubTelemetrySem = xSemaphoreCreateBinary();
   xWsBroadcastSem      = xSemaphoreCreateBinary();
+  xOtaStatusSem        = xSemaphoreCreateBinary();
   xEspNowRxQueue       = xQueueCreate(8, sizeof(EspNowRxItem));
   xEspNowTxQueue       = xQueueCreate(8, sizeof(EspNowTxAction));
 }

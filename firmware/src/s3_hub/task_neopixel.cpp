@@ -49,6 +49,16 @@ void TaskNeoPixelAndBootBtn(void* pvParameters) {
       lastRenderedState = 255;
       Serial.println("[BOOT] Da tha nut truoc 5 giay -> Huy Factory Reset.");
     }
+    
+    if (otaInProgress) {
+   blinkToggle = !blinkToggle;
+   uint32_t c = blinkToggle ? strip.Color(255, 180, 0) : strip.Color(0, 0, 0);
+   for (int i = 0; i < LED_COUNT; i++) strip.setPixelColor(i, c);
+   strip.show();
+   lastRenderedState = 255;
+   vTaskDelay(pdMS_TO_TICKS(180));
+   continue;
+ }
 
     NetState st = currentNetState;
     if ((uint8_t)st != lastRenderedState) {
