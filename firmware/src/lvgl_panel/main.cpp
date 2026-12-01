@@ -6,6 +6,7 @@
 #include <WiFi.h>
 #include <esp_now.h>
 #include <esp_wifi.h>
+#include <Preferences.h>
 #include "espnow_protocol.h"
 #include "ui_panel.h"
 
@@ -13,6 +14,10 @@
 // 1 = Tu gia lap test man hinh | 0 = Chay ESP-NOW that voi ESP32-S3 (Mem1)
 // =========================================================================
 #define USE_MOCK_DATA 0
+
+// Nguong canh bao nhiet do cuc bo tren LCD (tu dong bat popup khi >= 30.0 C)
+#define TEMP_ALERT_THRESHOLD_C 30.0f
+#define TEMP_ALERT_CLEAR_C     29.0f
 
 // Cau hinh phan cung ESP32-2432S028 (CYD 2.8")
 #define SCREEN_WIDTH  320
@@ -45,6 +50,11 @@ static uint16_t g_txSeq = 0;
 static bool g_currentRelayState = false;
 static uint8_t g_currentAwayMode = 0;
 static char g_hubWifiSsid[32] = "";
+static uint8_t g_activeAlertCode = ALERT_NONE;
+static bool g_alertDismissed = false;
+static bool g_localTempAlertActive = false;
+static bool g_localTempAlertDismissed = false;
+static Preferences uiPrefs;
 
 // -------------------- Driver Hien thi & Cam ung LVGL --------------------
 void my_disp_flush(lv_disp_drv_t *disp, const lv_area_t *area, lv_color_t *color_p) {
@@ -200,6 +210,21 @@ static void refreshSysInfoUi() {
                         g_espnowChannel, WiFi.macAddress().c_str(), hubMacStr);
 }
 
+static void onAlertClosedByUser() {
+  g_alertDismissed = true;
+  if (g_localTempAlertActive) {
+    g_localTempAlertDismissed = true;
+  }
+}
+
+static void onThemeChangedByUser(uint8_t themeId) {
+  if (uiPrefs.begin("lvgl_ui", false)) {
+    uiPrefs.putUChar("theme", themeId);
+    uiPrefs.end();
+  }
+  Serial.printf("[UI] Theme -> %u\n", themeId);
+}
+
 void setup() {
   Serial.begin(115200);
   delay(200);
@@ -233,6 +258,15 @@ void setup() {
   lv_indev_drv_register(&indev_drv);
 
   ui_panel_init(onUserToggleRelay, onUserToggleAwayMode , USE_MOCK_DATA == 1);
+  ui_panel_set_alert_close_cb(onAlertClosedByUser);
+  ui_panel_set_theme_cb(onThemeChangedByUser);
+
+  uint8_t savedTheme = THEME_SLATE_DARK;
+  if (uiPrefs.begin("lvgl_ui", true)) {
+    savedTheme = uiPrefs.getUChar("theme", THEME_SLATE_DARK);
+    uiPrefs.end();
+  }
+  ui_panel_set_theme(savedTheme);
 
 #if USE_MOCK_DATA
   ui_panel_set_net_status(NET_MOCK);
@@ -308,9 +342,58 @@ void loop() {
                               pkt.ble_online != 0, pkt.espnow_online != 0);
     }
 
-    if (pkt.msg_type == MSG_ALERT || (pkt.alert_code != ALERT_NONE && pkt.alert_code != ALERT_GATEWAY_OFFLINE)) {
-      const char *msg = (pkt.alert_msg[0] != '\0') ? pkt.alert_msg : "Check system immediately!";
-      ui_panel_show_alert(getAlertTitle(pkt.alert_code), msg);
+    if (pkt.msg_type == MSG_ALERT) {
+      if (pkt.alert_code == ALERT_NONE) {
+        g_activeAlertCode = ALERT_NONE;
+        g_alertDismissed = false;
+        ui_panel_hide_alert();
+      } else if (pkt.alert_code != ALERT_GATEWAY_OFFLINE) {
+        const char *msg = (pkt.alert_msg[0] != '\0') ? pkt.alert_msg : "Check system immediately!";
+        g_activeAlertCode = pkt.alert_code;
+        g_alertDismissed = false;
+        ui_panel_show_alert(getAlertTitle(pkt.alert_code), msg);
+      }
+    } else if (pkt.alert_code != ALERT_NONE && pkt.alert_code != ALERT_GATEWAY_OFFLINE) {
+      if (pkt.alert_code != g_activeAlertCode || !g_alertDismissed) {
+        const char *msg = (pkt.alert_msg[0] != '\0') ? pkt.alert_msg : "Check system immediately!";
+        g_activeAlertCode = pkt.alert_code;
+        g_alertDismissed = false;
+        ui_panel_show_alert(getAlertTitle(pkt.alert_code), msg);
+      }
+    } else if (pkt.alert_code == ALERT_NONE && g_activeAlertCode != ALERT_NONE) {
+      g_activeAlertCode = ALERT_NONE;
+      g_alertDismissed = false;
+      ui_panel_hide_alert();
+    }
+
+    // Canh bao qua nhiet cuc bo tren LCD (hoat dong ke ca khi mat MQTT)
+    if (pkt.msg_type == MSG_STATE_SYNC || pkt.msg_type == MSG_TELEMETRY) {
+      if (pkt.ble_online != 0 && !isnan(pkt.temperature)) {
+        if (!g_localTempAlertActive && pkt.temperature >= TEMP_ALERT_THRESHOLD_C) {
+          g_localTempAlertActive = true;
+          g_localTempAlertDismissed = false;
+        } else if (g_localTempAlertActive && pkt.temperature <= TEMP_ALERT_CLEAR_C) {
+          g_localTempAlertActive = false;
+          g_localTempAlertDismissed = false;
+          if (g_activeAlertCode == ALERT_NONE) {
+            ui_panel_hide_alert();
+          }
+        }
+
+        if (g_localTempAlertActive && !g_localTempAlertDismissed && g_activeAlertCode == ALERT_NONE) {
+          char msgBuf[64];
+          snprintf(msgBuf, sizeof(msgBuf),
+                   "High temperature: %.1f \xC2\xB0" "C!\nThreshold: >= %.0f \xC2\xB0" "C",
+                   pkt.temperature, TEMP_ALERT_THRESHOLD_C);
+          ui_panel_show_alert(getAlertTitle(ALERT_TEMP_HIGH), msgBuf);
+        }
+      } else if (g_localTempAlertActive) {
+        g_localTempAlertActive = false;
+        g_localTempAlertDismissed = false;
+        if (g_activeAlertCode == ALERT_NONE) {
+          ui_panel_hide_alert();
+        }
+      }
     }
   }
 
