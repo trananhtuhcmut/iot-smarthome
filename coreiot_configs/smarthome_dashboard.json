@@ -1,5 +1,6 @@
 {
   "title": "SmartHome Dashboard",
+  "name": "SmartHome Dashboard",
   "image": null,
   "mobileHide": false,
   "mobileOrder": null,
@@ -23,8 +24,7 @@
                   "type": "timeseries",
                   "label": "Temperature",
                   "color": "#2196f3",
-                  "settings": {},
-                  "_hash": 0.10612648334920971
+                  "settings": {}
                 }
               ],
               "alarmFilterConfig": {
@@ -34,37 +34,6 @@
               }
             }
           ],
-          "timewindow": {
-            "displayValue": "",
-            "selectedTab": 0,
-            "realtime": {
-              "realtimeType": 1,
-              "interval": 1000,
-              "timewindowMs": 60000,
-              "quickInterval": "CURRENT_DAY",
-              "hideInterval": false,
-              "hideLastInterval": false,
-              "hideQuickInterval": false
-            },
-            "history": {
-              "historyType": 0,
-              "interval": 1000,
-              "timewindowMs": 60000,
-              "fixedTimewindow": {
-                "startTimeMs": 1795527635609,
-                "endTimeMs": 1795614035609
-              },
-              "quickInterval": "CURRENT_DAY",
-              "hideInterval": false,
-              "hideLastInterval": false,
-              "hideFixedInterval": false,
-              "hideQuickInterval": false
-            },
-            "aggregation": {
-              "type": "AVG",
-              "limit": 25000
-            }
-          },
           "showTitle": false,
           "backgroundColor": "rgba(0, 0, 0, 0)",
           "color": "rgba(0, 0, 0, 0.87)",
@@ -145,12 +114,10 @@
           },
           "units": "°C",
           "decimals": 0,
-          "useDashboardTimewindow": true,
           "showLegend": false,
           "widgetStyle": {},
           "actions": {},
           "configMode": "basic",
-          "displayTimewindow": true,
           "margin": "0px",
           "borderRadius": "0px",
           "widgetCss": "",
@@ -208,7 +175,6 @@
                   "label": "Humidity",
                   "color": "#2196f3",
                   "settings": {},
-                  "_hash": 0.7939768547184406,
                   "aggregationType": "NONE",
                   "units": null,
                   "decimals": null,
@@ -224,37 +190,6 @@
               }
             }
           ],
-          "timewindow": {
-            "displayValue": "",
-            "selectedTab": 0,
-            "realtime": {
-              "realtimeType": 1,
-              "interval": 1000,
-              "timewindowMs": 60000,
-              "quickInterval": "CURRENT_DAY",
-              "hideInterval": false,
-              "hideLastInterval": false,
-              "hideQuickInterval": false
-            },
-            "history": {
-              "historyType": 0,
-              "interval": 1000,
-              "timewindowMs": 60000,
-              "fixedTimewindow": {
-                "startTimeMs": 1795527696208,
-                "endTimeMs": 1795614096208
-              },
-              "quickInterval": "CURRENT_DAY",
-              "hideInterval": false,
-              "hideLastInterval": false,
-              "hideFixedInterval": false,
-              "hideQuickInterval": false
-            },
-            "aggregation": {
-              "type": "AVG",
-              "limit": 25000
-            }
-          },
           "showTitle": false,
           "backgroundColor": "rgba(0, 0, 0, 0)",
           "color": "rgba(0, 0, 0, 0.87)",
@@ -335,12 +270,10 @@
           },
           "units": "%",
           "decimals": 0,
-          "useDashboardTimewindow": true,
           "showLegend": false,
           "widgetStyle": {},
           "actions": {},
           "configMode": "basic",
-          "displayTimewindow": true,
           "margin": "0px",
           "borderRadius": "0px",
           "widgetCss": "",
@@ -398,7 +331,6 @@
                   "label": "Light",
                   "color": "#2196f3",
                   "settings": {},
-                  "_hash": 0.545411048573052,
                   "aggregationType": "NONE",
                   "units": null,
                   "decimals": null,
@@ -414,37 +346,6 @@
               }
             }
           ],
-          "timewindow": {
-            "displayValue": "",
-            "selectedTab": 0,
-            "realtime": {
-              "realtimeType": 1,
-              "interval": 1000,
-              "timewindowMs": 60000,
-              "quickInterval": "CURRENT_DAY",
-              "hideInterval": false,
-              "hideLastInterval": false,
-              "hideQuickInterval": false
-            },
-            "history": {
-              "historyType": 0,
-              "interval": 1000,
-              "timewindowMs": 60000,
-              "fixedTimewindow": {
-                "startTimeMs": 1795527786655,
-                "endTimeMs": 1795614186655
-              },
-              "quickInterval": "CURRENT_DAY",
-              "hideInterval": false,
-              "hideLastInterval": false,
-              "hideFixedInterval": false,
-              "hideQuickInterval": false
-            },
-            "aggregation": {
-              "type": "AVG",
-              "limit": 25000
-            }
-          },
           "showTitle": false,
           "backgroundColor": "rgba(0, 0, 0, 0)",
           "color": "rgba(0, 0, 0, 0.87)",
@@ -525,12 +426,10 @@
           },
           "units": "lx",
           "decimals": 0,
-          "useDashboardTimewindow": true,
           "showLegend": false,
           "widgetStyle": {},
           "actions": {},
           "configMode": "basic",
-          "displayTimewindow": true,
           "margin": "0px",
           "borderRadius": "0px",
           "widgetCss": "",
@@ -656,7 +555,6 @@
                       "color": ""
                     }
                   },
-                  "_hash": 0.15586344040354994,
                   "units": "°C",
                   "decimals": 0
                 },
@@ -734,7 +632,6 @@
                       "color": ""
                     }
                   },
-                  "_hash": 0.7196893238249142,
                   "decimals": 0,
                   "units": "%"
                 }
@@ -1479,37 +1376,6 @@
         "sizeX": 7.5,
         "sizeY": 6.5,
         "config": {
-          "timewindow": {
-            "displayValue": "",
-            "selectedTab": 0,
-            "realtime": {
-              "realtimeType": 1,
-              "interval": 1000,
-              "timewindowMs": 86400000,
-              "quickInterval": "CURRENT_DAY",
-              "hideInterval": false,
-              "hideLastInterval": false,
-              "hideQuickInterval": false
-            },
-            "history": {
-              "historyType": 0,
-              "interval": 1000,
-              "timewindowMs": 60000,
-              "fixedTimewindow": {
-                "startTimeMs": 1795529471858,
-                "endTimeMs": 1795615871858
-              },
-              "quickInterval": "CURRENT_DAY",
-              "hideInterval": false,
-              "hideLastInterval": false,
-              "hideFixedInterval": false,
-              "hideQuickInterval": false
-            },
-            "aggregation": {
-              "type": "NONE",
-              "limit": 200
-            }
-          },
           "showTitle": true,
           "backgroundColor": "rgb(255, 255, 255)",
           "color": "rgba(0, 0, 0, 0.87)",
@@ -1537,7 +1403,6 @@
             "fontWeight": 400,
             "padding": "5px 10px 5px 10px"
           },
-          "useDashboardTimewindow": false,
           "showLegend": false,
           "datasources": [
             {
@@ -1552,7 +1417,6 @@
                   "label": "Device",
                   "color": "#8bc34a",
                   "settings": {},
-                  "_hash": 0.9168349104420688,
                   "decimals": 0
                 },
                 {
@@ -1561,7 +1425,6 @@
                   "label": "BLE",
                   "color": "#4caf50",
                   "settings": {},
-                  "_hash": 0.1737073257108802,
                   "decimals": 0
                 },
                 {
@@ -1570,7 +1433,6 @@
                   "label": "Hub Online",
                   "color": "#4caf50",
                   "settings": {},
-                  "_hash": 0.2618137602047832,
                   "decimals": 0
                 },
                 {
@@ -1579,7 +1441,6 @@
                   "label": "ESP-NOW",
                   "color": "#4caf50",
                   "settings": {},
-                  "_hash": 0.9181889797436578,
                   "decimals": 0
                 },
                 {
@@ -1588,7 +1449,6 @@
                   "label": "IP LAN",
                   "color": "#ffc107",
                   "settings": {},
-                  "_hash": 0.5559063561695526,
                   "decimals": 0
                 },
                 {
@@ -1597,7 +1457,6 @@
                   "label": "Wi-Fi (dBm)",
                   "color": "#607d8b",
                   "settings": {},
-                  "_hash": 0.5448462574861923,
                   "decimals": 0
                 },
                 {
@@ -1606,7 +1465,6 @@
                   "label": "Firmware",
                   "color": "#9c27b0",
                   "settings": {},
-                  "_hash": 0.22870100475693356,
                   "decimals": 0
                 }
               ],
@@ -1617,7 +1475,6 @@
               }
             }
           ],
-          "displayTimewindow": false,
           "configMode": "basic",
           "actions": {},
           "showTitleIcon": false,
@@ -1631,20 +1488,17 @@
         "col": 0,
         "id": "62263b9a-a759-3584-e85a-438046dbd155"
       },
-      "c4705c0a-c34b-a9ea-68a2-f5827c13ed6b": {
+      "00c0144e-efa5-4155-0631-0188e23f1c63": {
         "typeFullFqn": "system.alarm_widgets.alarms_table",
         "type": "alarm",
         "sizeX": 10.5,
         "sizeY": 6.5,
         "config": {
           "timewindow": {
+            "selectedTab": 0,
             "realtime": {
-              "interval": 1000,
-              "timewindowMs": 86400000
-            },
-            "aggregation": {
-              "type": "NONE",
-              "limit": 200
+              "realtimeType": 0,
+              "timewindowMs": 2592000000
             }
           },
           "showTitle": true,
@@ -1679,9 +1533,10 @@
           "useDashboardTimewindow": false,
           "showLegend": false,
           "alarmSource": {
-            "type": "device",
+            "type": "entity",
             "name": "",
-            "deviceId": "ac593660-e8d2-11f1-9e5a-0bef1c51c7aa",
+            "deviceId": null,
+            "entityAliasId": "772b33f9-70f1-3ed0-9d78-3599d49ac183",
             "dataKeys": [
               {
                 "name": "createdTime",
@@ -1694,11 +1549,10 @@
                   "useCellContentFunction": false,
                   "cellContentFunction": ""
                 },
-                "_hash": 0.021092237451093787,
                 "funcBody": null
               },
               {
-                "name": "originator",
+                "name": "originatorDisplayName",
                 "type": "alarm",
                 "label": "Originator",
                 "color": "#4caf50",
@@ -1708,7 +1562,6 @@
                   "useCellContentFunction": false,
                   "cellContentFunction": ""
                 },
-                "_hash": 0.2780007688856758,
                 "funcBody": null
               },
               {
@@ -1722,7 +1575,6 @@
                   "useCellContentFunction": false,
                   "cellContentFunction": ""
                 },
-                "_hash": 0.7323586880398418,
                 "funcBody": null
               },
               {
@@ -1734,7 +1586,6 @@
                   "useCellStyleFunction": false,
                   "useCellContentFunction": false
                 },
-                "_hash": 0.09927019860088193,
                 "funcBody": null
               },
               {
@@ -1748,7 +1599,6 @@
                   "useCellContentFunction": false,
                   "cellContentFunction": ""
                 },
-                "_hash": 0.6588418951443418,
                 "funcBody": null
               },
               {
@@ -1757,7 +1607,6 @@
                 "label": "Assignee",
                 "color": "#9c27b0",
                 "settings": {},
-                "_hash": 0.5008441077416634,
                 "funcBody": null
               }
             ],
@@ -1778,21 +1627,22 @@
           "actions": {},
           "configMode": "basic",
           "alarmFilterConfig": {
-            "statusList": [],
+            "statusList": [
+              "ACTIVE"
+            ],
             "severityList": [],
             "typeList": [],
-            "searchPropagatedAlarms": true,
+            "searchPropagatedAlarms": false,
             "assignedToCurrentUser": false,
             "assigneeId": null
           },
           "datasources": [],
           "titleFont": null,
-          "titleColor": null,
-          "enableDataExport": true
+          "titleColor": null
         },
         "row": 0,
         "col": 0,
-        "id": "c4705c0a-c34b-a9ea-68a2-f5827c13ed6b"
+        "id": "00c0144e-efa5-4155-0631-0188e23f1c63"
       }
     },
     "states": {
@@ -1805,51 +1655,51 @@
               "bb1ad6e9-55f1-e3e9-8e93-beefe3e00e77": {
                 "sizeX": 3,
                 "sizeY": 3,
-                "row": 6,
-                "col": 17
+                "row": 0,
+                "col": 6
               },
               "b29e4f1a-1795-031e-c23a-19844c4162a6": {
                 "sizeX": 3,
                 "sizeY": 3,
-                "row": 6,
-                "col": 11
+                "row": 0,
+                "col": 0
               },
               "2d8e9dbc-d307-b35d-2229-bb52e8b7aaf1": {
                 "sizeX": 3,
                 "sizeY": 3,
-                "row": 6,
-                "col": 14
+                "row": 0,
+                "col": 3
               },
               "aac5fd55-38c5-f0d2-c9d3-8f8193a782dd": {
                 "sizeX": 8,
                 "sizeY": 5,
                 "mobileHeight": null,
-                "row": 6,
-                "col": 0
+                "row": 0,
+                "col": 9
               },
               "e994b14f-2570-b81d-fde2-a04c9363c278": {
                 "sizeX": 3,
                 "sizeY": 1,
-                "row": 6,
-                "col": 8
+                "row": 4,
+                "col": 0
               },
               "e62d9e06-3dad-5030-5198-0646671738f6": {
                 "sizeX": 3,
                 "sizeY": 1,
-                "row": 7,
-                "col": 8
+                "row": 4,
+                "col": 3
               },
               "62263b9a-a759-3584-e85a-438046dbd155": {
-                "sizeX": 13,
+                "sizeX": 9,
                 "sizeY": 6,
-                "row": 0,
+                "row": 5,
                 "col": 0
               },
-              "c4705c0a-c34b-a9ea-68a2-f5827c13ed6b": {
+              "00c0144e-efa5-4155-0631-0188e23f1c63": {
                 "sizeX": 10,
                 "sizeY": 6,
-                "row": 0,
-                "col": 13
+                "row": 5,
+                "col": 9
               }
             },
             "gridSettings": {
@@ -1883,37 +1733,14 @@
     },
     "filters": {},
     "timewindow": {
-      "displayValue": "",
-      "hideAggregation": false,
-      "hideAggInterval": false,
-      "hideTimezone": false,
       "selectedTab": 0,
       "realtime": {
         "realtimeType": 0,
         "interval": 1000,
-        "timewindowMs": 60000,
-        "quickInterval": "CURRENT_DAY",
-        "hideInterval": false,
-        "hideLastInterval": false,
-        "hideQuickInterval": false
-      },
-      "history": {
-        "historyType": 0,
-        "interval": 1000,
-        "timewindowMs": 60000,
-        "fixedTimewindow": {
-          "startTimeMs": 1795527607185,
-          "endTimeMs": 1795614007185
-        },
-        "quickInterval": "CURRENT_DAY",
-        "hideInterval": false,
-        "hideLastInterval": false,
-        "hideFixedInterval": false,
-        "hideQuickInterval": false
+        "timewindowMs": 60000
       },
       "aggregation": {
-        "type": "AVG",
-        "limit": 25000
+        "type": "AVG"
       }
     },
     "settings": {
@@ -1926,6 +1753,5 @@
       "toolbarAlwaysOpen": true
     }
   },
-  "name": "SmartHome Dashboard",
   "resources": []
 }
