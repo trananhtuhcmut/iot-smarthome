@@ -4,11 +4,29 @@ import threading
 import time
 import paho.mqtt.client as mqtt
 from dotenv import load_dotenv
-
+import hashlib
+import socket
+import urllib.parse
+import urllib.request
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from offline_db import OfflineBufferDB
 
 # Load configuration variables from gateway/.env
 load_dotenv(os.path.join(os.path.dirname(__file__), "..", ".env"))
+
+
+YOLOUNO_DEVICE_TOKEN = os.getenv("YOLOUNO_DEVICE_TOKEN", "").strip()
+OTA_HTTP_PORT = int(os.getenv("OTA_HTTP_PORT", "8088"))
+GATEWAY_LAN_IP = os.getenv("GATEWAY_LAN_IP", "").strip()
+OTA_CACHE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "ota_cache"))
+
+TOPIC_CMD_OTA    = "smarthome/cmd/ota"
+TOPIC_OTA_STATUS = "smarthome/hub/ota_status"
+CLOUD_TOPIC_ATTR = "v1/gateway/attributes"
+
+
+
 
 LOCAL_MQTT_HOST = os.getenv("LOCAL_MQTT_HOST", "127.0.0.1")
 LOCAL_MQTT_PORT = int(os.getenv("LOCAL_MQTT_PORT", "1883"))
@@ -88,6 +106,7 @@ class LocalIoTGateway:
                 (TOPIC_HUB_STATUS, 1),
                 (TOPIC_AI_ALERT, 1),
                 (TOPIC_AI_TELEMETRY, 0),
+                (TOPIC_OTA_STATUS, 1),
             ])
             self._publish_gateway_status()
         else:
@@ -109,6 +128,8 @@ class LocalIoTGateway:
             self._handle_ai_telemetry(payload)
         elif topic == TOPIC_AI_ALERT:
             self._handle_ai_alert(payload)
+        elif topic == TOPIC_OTA_STATUS: 
+            self._handle_ota_status(payload)   
 
     def _handle_bedroom_telemetry(self, data: dict):
         """
@@ -163,6 +184,19 @@ class LocalIoTGateway:
             cloud_payload = {"YoloUNO_Hub": [{"ts": ts_ms, "values": values}]}
             self._enqueue_for_cloud(cloud_payload, tag="HubStatus")
             self.db.log_event("hub", "status", json.dumps(values))
+
+        fw_ver = data.get("fw_version")
+        if fw_ver:
+            self.current_hub_fw_version = fw_ver
+            if self.pending_ota and fw_ver == self.pending_ota["version"]:
+                print(f"[OTA] === YoloUNO_Hub DA LEN BAN {fw_ver} THANH CONG! ===")
+                self._report_cloud_ota_state(
+                    "UPDATED",
+                    title=self.pending_ota["title"],
+                    version=fw_ver,
+                )
+                self.pending_ota = None
+                self.ota_busy = False
 
     def _handle_ai_telemetry(self, data: dict):
         """Push periodic fps, gpu_util, ai_event metrics to Edge_AI_Cam."""
@@ -225,7 +259,8 @@ class LocalIoTGateway:
 
             # Subscribe to RPC commands from Dashboard / RuleChain
             client.subscribe(CLOUD_TOPIC_RPC, qos=1)
-
+            client.subscribe(CLOUD_TOPIC_ATTR, qos=1)
+            
             self._publish_gateway_status()
             self.sync_event.set()
         else:
@@ -240,6 +275,9 @@ class LocalIoTGateway:
         self._publish_gateway_status()
 
     def _on_cloud_message(self, client, userdata, msg):
+        if msg.topic == CLOUD_TOPIC_ATTR:
+            self._handle_cloud_attributes(msg.payload)
+            return
         if msg.topic != CLOUD_TOPIC_RPC:
             return
         try:
@@ -358,6 +396,7 @@ class LocalIoTGateway:
         worker_thread.start()
 
         self.local_client.reconnect_delay_set(min_delay=1, max_delay=10)
+        self._start_ota_http_server()
         self.local_client.connect_async(LOCAL_MQTT_HOST, LOCAL_MQTT_PORT, keepalive=15)
         self.local_client.loop_start()
 
@@ -380,7 +419,136 @@ class LocalIoTGateway:
             self.cloud_client.loop_stop()
             self.cloud_client.disconnect()
             self.db.close()
+    def _get_lan_ip(self) -> str:
+        if GATEWAY_LAN_IP:
+            return GATEWAY_LAN_IP
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        try:
+            s.connect(("8.8.8.8", 80))
+            return s.getsockname()[0]
+        except Exception:
+            return "127.0.0.1"
+        finally:
+            s.close()
 
+    def _start_ota_http_server(self):
+        os.makedirs(OTA_CACHE_DIR, exist_ok=True)
+        handler = partial(SimpleHTTPRequestHandler, directory=OTA_CACHE_DIR)
+        server = ThreadingHTTPServer(("0.0.0.0", OTA_HTTP_PORT), handler)
+        t = threading.Thread(target=server.serve_forever, daemon=True)
+        t.start()
+        print(f"[OTA-HTTP] Dang phuc vu file .bin tai http://{self._get_lan_ip()}:{OTA_HTTP_PORT}/")
+
+    def _report_cloud_ota_state(self, state: str, error: str = "", title: str = "", version: str = ""):
+        vals = {"fw_state": state}
+        if error:
+            vals["fw_error"] = error
+        if title:
+            vals["current_fw_title"] = title
+        if version:
+            vals["current_fw_version"] = version
+        self._enqueue_for_cloud(
+            {"YoloUNO_Hub": [{"ts": int(time.time() * 1000), "values": vals}]},
+            tag=f"OTA:{state}",
+        )
+
+    def _handle_ota_status(self, data: dict):
+        st = data.get("fw_state", "")
+        err = data.get("fw_error", "")
+        if st == "FAILED":
+            print(f"[OTA] YoloUNO bao loi nap flash: {err}")
+            self._report_cloud_ota_state("FAILED", error=err)
+            self.pending_ota = None
+            self.ota_busy = False
+
+    def _handle_cloud_attributes(self, raw_payload: bytes):
+        try:
+            msg = json.loads(raw_payload.decode("utf-8"))
+        except json.JSONDecodeError:
+            return
+
+        if msg.get("device") != "YoloUNO_Hub":
+            return
+
+        data = msg.get("data", {})
+        if not isinstance(data, dict):
+            return
+
+        self.fw_attr_cache.update(data)
+        fw_title = self.fw_attr_cache.get("fw_title")
+        fw_ver   = self.fw_attr_cache.get("fw_version")
+        if not fw_title or not fw_ver:
+            return
+
+        if fw_ver == self.current_hub_fw_version:
+            print(f"[OTA] YoloUNO_Hub da o san phien ban {fw_ver}, bo qua.")
+            return
+        if self.ota_busy:
+            return
+
+        self.ota_busy = True
+        snapshot = dict(self.fw_attr_cache)
+        threading.Thread(target=self._run_coreiot_ota_job, args=(snapshot,), daemon=True).start()
+
+    def _run_coreiot_ota_job(self, meta: dict):
+        fw_title = str(meta.get("fw_title", ""))
+        fw_ver   = str(meta.get("fw_version", ""))
+        fw_size  = int(meta.get("fw_size", 0) or 0)
+        fw_algo  = str(meta.get("fw_checksum_algorithm", "SHA256")).upper()
+        fw_cksum = str(meta.get("fw_checksum", "")).strip().lower()
+
+        token = YOLOUNO_DEVICE_TOKEN or COREIOT_TOKEN
+        if not token:
+            print("[OTA] Thieu YOLOUNO_DEVICE_TOKEN trong file .env!")
+            self._report_cloud_ota_state("FAILED", error="missing_device_token")
+            self.ota_busy = False
+            return
+
+        print(f"\n[OTA] Nhan lenh cap nhat tu CoreIOT -> {fw_title} v{fw_ver}")
+        self._report_cloud_ota_state("DOWNLOADING")
+
+        q = urllib.parse.urlencode({"title": fw_title, "version": fw_ver})
+        url = f"https://{COREIOT_HOST}/api/v1/{token}/firmware?{q}"
+        bin_path = os.path.join(OTA_CACHE_DIR, "firmware.bin")
+
+        try:
+            with urllib.request.urlopen(url, timeout=30) as resp:
+                raw = resp.read()
+            if fw_size > 0 and len(raw) != fw_size:
+                raise ValueError(f"Size mismatch: {len(raw)} != {fw_size}")
+
+            if fw_cksum:
+                if fw_algo == "SHA256":
+                    calc = hashlib.sha256(raw).hexdigest().lower()
+                elif fw_algo == "MD5":
+                    calc = hashlib.md5(raw).hexdigest().lower()
+                else:
+                    calc = ""
+                if calc and calc != fw_cksum:
+                    raise ValueError(f"Checksum {fw_algo} mismatch")
+
+            with open(bin_path, "wb") as f:
+                f.write(raw)
+
+            self._report_cloud_ota_state("VERIFIED")
+            lan_url = f"http://{self._get_lan_ip()}:{OTA_HTTP_PORT}/firmware.bin"
+            self.pending_ota = {"title": fw_title, "version": fw_ver}
+
+            cmd = {
+                "url": lan_url,
+                "version": fw_ver,
+                "title": fw_title,
+                "size": len(raw),
+            }
+            self.local_client.publish(TOPIC_CMD_OTA, json.dumps(cmd), qos=1)
+            self._report_cloud_ota_state("UPDATING")
+            print(f"[OTA] Da gui lenh OTA xuong YoloUNO: {lan_url} ({len(raw)} bytes)")
+
+        except Exception as e:
+            print(f"[OTA] Loi tai/kiem tra firmware tu CoreIOT: {e}")
+            self._report_cloud_ota_state("FAILED", error=str(e)[:60])
+            self.pending_ota = None
+            self.ota_busy = False
 
 if __name__ == "__main__":
     gw = LocalIoTGateway()

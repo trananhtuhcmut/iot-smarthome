@@ -11,6 +11,8 @@ from dotenv import load_dotenv
 import paho.mqtt.client as mqtt
 import torch
 from ultralytics import YOLO
+import logging
+logging.getLogger("ultralytics").setLevel(logging.ERROR)
 
 try:
     import pynvml

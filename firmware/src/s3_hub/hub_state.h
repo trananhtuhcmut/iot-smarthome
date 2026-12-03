@@ -22,7 +22,8 @@
 #define HISTORY_MAX_POINTS      30    // Keep last 30 samples for offline chart
 #define HISTORY_MIN_INTERVAL_MS 2000
 
-#define FW_VERSION "1.3.1-ws-prov"
+#define FW_NAME    "YoloUNO_Hub_FW"
+#define FW_VERSION "1.3.2-ota"
 
 // ==================== 5 LOCAL MQTT TOPICS (CONTRACT 2) ====================
 extern const char* TOPIC_TELEMETRY;

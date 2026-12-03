@@ -65,8 +65,11 @@ static String buildStatusJson() {
   doc["alert_msg"]     = snap.alert_msg;
   doc["last_rx_seq"]   = snap.last_rx_seq;
   doc["fw_version"]    = FW_VERSION;
+  doc["fw_name"]    = FW_NAME;
   doc["channel"]       = (long)WiFi.channel();
   doc["mac"]           = WiFi.macAddress();
+
+
 
   JsonArray arrT = doc["hist_temp"].to<JsonArray>();
   JsonArray arrH = doc["hist_hum"].to<JsonArray>();
