@@ -12,7 +12,7 @@ winget install -e --id EclipseFoundation.Mosquitto
 # Optional: Edge AI with NVIDIA GPU (CUDA)
 pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124
 pip install -r requirements-ai.txt
-```
+```  
 
 Verify CUDA GPU detection (optional):
 ```powershell

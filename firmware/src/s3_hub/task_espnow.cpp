@@ -24,7 +24,7 @@ static bool ensureEspNowPeer(const uint8_t* mac) {
 
   esp_err_t res = esp_now_add_peer(&peerInfo);
   if (res == ESP_OK) {
-    Serial.print("[ESP-NOW] Da dang ky peer moi: ");
+    Serial.print("[ESP-NOW] Registered new peer: ");
     printMac(mac);
     Serial.println();
     return true;
@@ -71,7 +71,7 @@ static bool sendEspNowToPeer(const uint8_t* mac, bool hasPeer, const EspNowPacke
         vTaskDelay(pdMS_TO_TICKS(5));
       }
       if (s3SendDone && s3SendOk) {
-        Serial.printf("[ESP-NOW -> %s] OK (lan %u/%u) | type=%u | sw=0x%02X | away=%u\n",
+        Serial.printf("[ESP-NOW -> %s] OK (attempt %u/%u) | type=%u | sw=0x%02X | away=%u\n",
                       peerName, attempt, maxRetries, pkt.msg_type, pkt.switch_mask, pkt.away_mode);
         return true;
       }
@@ -79,7 +79,7 @@ static bool sendEspNowToPeer(const uint8_t* mac, bool hasPeer, const EspNowPacke
     vTaskDelay(pdMS_TO_TICKS(45));
   }
 
-  Serial.printf("[ESP-NOW -> %s] THAT BAI sau %u lan thu!\n", peerName, maxRetries);
+  Serial.printf("[ESP-NOW -> %s] FAILED after %u attempts!\n", peerName, maxRetries);
   return false;
 }
 
@@ -162,12 +162,12 @@ static void executeEspNowTx(EspNowTxAction action) {
 
 void initEspNow() {
   Serial.println("===================================================");
-  Serial.print("[QUAN TRONG] Copy MAC nay dan vao WROOM: ");
+  Serial.print("[IMPORTANT] Copy this MAC and paste into WROOM: ");
   Serial.println(WiFi.macAddress());
   Serial.println("===================================================");
 
   if (esp_now_init() != ESP_OK) {
-    Serial.println("[ESP-NOW] Khoi tao that bai!");
+    Serial.println("[ESP-NOW] Init failed!");
     return;
   }
 
@@ -193,7 +193,7 @@ void TaskEspNow(void* pvParameters) {
         if (p.msg_type == MSG_TELEMETRY) {
           if (xSemaphoreTake(xStateMutex, pdMS_TO_TICKS(100)) == pdTRUE) {
             if (!sysState.espnow_online) {
-              Serial.println("[ESP-NOW] >>> WROOM da ket noi tro lai!");
+              Serial.println("[ESP-NOW] >>> WROOM reconnected!");
             }
             sysState.espnow_online = true;
             sysState.temperature   = p.temperature;
@@ -243,7 +243,7 @@ void TaskEspNow(void* pvParameters) {
             xSemaphoreGive(xStateMutex);
           }
 
-          Serial.printf("[ESP-NOW <- LVGL] sw=0x%02X | away=%d -> Gui xuong WROOM\n",
+          Serial.printf("[ESP-NOW <- LVGL] sw=0x%02X | away=%d -> Forwarding to WROOM\n",
                         newMask, newAway);
           notifyWebClients();
           executeEspNowTx(TX_CMD_WROOM);
@@ -252,7 +252,7 @@ void TaskEspNow(void* pvParameters) {
           executeEspNowTx(TX_SYNC_LVGL);
         }
          else if (p.msg_type == MSG_STATE_SYNC) {
-          Serial.println("[ESP-NOW <- LVGL] Nhan goi tham do -> Gui dong bo trang thai ngay");
+          Serial.println("[ESP-NOW <- LVGL] Received probe packet -> Sending state sync immediately");
           executeEspNowTx(TX_SYNC_LVGL);
         }
       }
@@ -269,7 +269,7 @@ void TaskEspNow(void* pvParameters) {
     }
 
     if (wroomTimedOut) {
-      Serial.println("[ESP-NOW] Mat ket noi WROOM (>10s) -> espnow_online=0, ble_online=0");
+      Serial.println("[ESP-NOW] Lost connection to WROOM (>10s) -> espnow_online=0, ble_online=0");
       notifyWebClients();
       xSemaphoreGive(xMqttPubTelemetrySem);
       executeEspNowTx(TX_SYNC_LVGL);

@@ -87,14 +87,14 @@ static void onWebSocketEvent(uint8_t num, WStype_t type, uint8_t* payload, size_
   switch (type) {
     case WStype_CONNECTED: {
       IPAddress ip = webSocket.remoteIP(num);
-      Serial.printf("[WS #%u] Client ket noi tu %s\n", num, ip.toString().c_str());
+      Serial.printf("[WS #%u] Client connected from %s\n", num, ip.toString().c_str());
       String initJson = buildStatusJson();
       webSocket.sendTXT(num, initJson);
       break;
     }
 
     case WStype_DISCONNECTED:
-      Serial.printf("[WS #%u] Client ngat ket noi\n", num);
+      Serial.printf("[WS #%u] Client disconnected\n", num);
       break;
 
     case WStype_TEXT: {
@@ -103,10 +103,10 @@ static void onWebSocketEvent(uint8_t num, WStype_t type, uint8_t* payload, size_
 
       const char* cmd = doc["cmd"] | "";
       if (strcmp(cmd, "toggle") == 0) {
-        Serial.printf("[WS #%u] Lenh toggle relay\n", num);
+        Serial.printf("[WS #%u] Relay toggle command\n", num);
         applyToggleFromUi();
       } else if (strcmp(cmd, "away") == 0) {
-        Serial.printf("[WS #%u] Lenh away mode\n", num);
+        Serial.printf("[WS #%u] Away mode command\n", num);
         applyAwayFromUi();
       } else if (strcmp(cmd, "sync") == 0) {
         String snapJson = buildStatusJson();
@@ -123,7 +123,7 @@ static void onWebSocketEvent(uint8_t num, WStype_t type, uint8_t* payload, size_
 static void serveHtmlFile(const char* path) {
   if (!LittleFS.exists(path)) {
     webServer.send(404, "text/plain",
-                   "Chua nap file HTML! Hay chay 'Upload Filesystem Image' trong PlatformIO.");
+                   "HTML files not uploaded! Please run 'Upload Filesystem Image' in PlatformIO.");
     return;
   }
   File file = LittleFS.open(path, "r");
@@ -156,7 +156,7 @@ static void handleApiConfig() {
 }
 
 static void handleApiScan() {
-  Serial.println("[WEB] Dang quet cac mang Wi-Fi 2.4GHz xung quanh...");
+  Serial.println("[WEB] Scanning nearby 2.4GHz Wi-Fi networks...");
   int n = WiFi.scanNetworks(false, false);
 
   struct WifiItem {
@@ -367,7 +367,7 @@ void TaskWebServer(void* pvParameters) {
 
   webSocket.begin();
   webSocket.onEvent(onWebSocketEvent);
-  Serial.println("[WEB T07] HTTP (port 80) + WebSocket (port 81) san sang!");
+  Serial.println("[WEB T07] HTTP (port 80) + WebSocket (port 81) ready!");
 
   for (;;) {
     if (currentNetState == NET_WIFI_OFFLINE_AP && !dnsRunning) {

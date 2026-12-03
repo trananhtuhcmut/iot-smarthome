@@ -152,7 +152,7 @@ void parseBlePayload(const uint8_t* data, size_t len, const char* tag) {
       nodeState.bleOnline = true;
       xSemaphoreGive(xStateMutex);
     }
-    Serial.printf("[BLE %s] Nhan tu C3: '%s' -> Temp=%.1f C | Hum=%.1f %%\n",
+    Serial.printf("[BLE %s] Received from C3: '%s' -> Temp=%.1f C | Hum=%.1f %%\n",
                   tag, buf, t, h);
   }
 }
@@ -163,7 +163,7 @@ void bleNotifyCallback(NimBLERemoteCharacteristic* pChr, uint8_t* pData, size_t 
 
 class EnvClientCallbacks : public NimBLEClientCallbacks {
   void onConnect(NimBLEClient* pClient) override {
-    Serial.printf("[BLE] >>> DA KET NOI (BIND) toi %s!\n",
+    Serial.printf("[BLE] >>> CONNECTED (BOUND) to %s!\n",
                   pClient->getPeerAddress().toString().c_str());
   }
 
@@ -174,7 +174,7 @@ class EnvClientCallbacks : public NimBLEClientCallbacks {
       xSemaphoreGive(xStateMutex);
     }
     lastBleScanAttempt = millis();
-    Serial.printf("[BLE] Mat ket noi C3 (reason=%d) -> ble_online=0\n", reason);
+    Serial.printf("[BLE] Disconnected from C3 (reason=%d) -> ble_online=0\n", reason);
   }
 };
 
@@ -184,7 +184,7 @@ class EnvScanCallbacks : public NimBLEScanCallbacks {
     bool matchUuid = advertisedDevice->isAdvertisingService(NimBLEUUID(BLE_SERVICE_UUID));
 
     if (matchName || matchUuid) {
-      Serial.printf("[BLE] Tim thay '%s' (MAC: %s | RSSI: %d dBm)\n",
+      Serial.printf("[BLE] Found '%s' (MAC: %s | RSSI: %d dBm)\n",
                     advertisedDevice->getName().c_str(),
                     advertisedDevice->getAddress().toString().c_str(),
                     advertisedDevice->getRSSI());
@@ -208,7 +208,7 @@ void startBleScan() {
   NimBLEScan* pScan = NimBLEDevice::getScan();
   bleScanning = true;
   lastBleScanAttempt = millis();
-  Serial.printf("[BLE] Dang quet tim '%s'...\n", BLE_DEVICE_NAME);
+  Serial.printf("[BLE] Scanning for '%s'...\n", BLE_DEVICE_NAME);
   pScan->start(BLE_SCAN_DURATION_MS, false, true);
 }
 
@@ -220,7 +220,7 @@ bool connectToBleServer() {
   }
 
   if (!pBleClient->connect(targetBleAddr)) {
-    Serial.println("[BLE] Ket noi C3 that bai!");
+    Serial.println("[BLE] Failed to connect to C3!");
     return false;
   }
 
@@ -248,7 +248,7 @@ bool connectToBleServer() {
       pBleClient->disconnect();
       return false;
     }
-    Serial.println("[BLE] >>> Bat Notify thanh cong!");
+    Serial.println("[BLE] >>> Notify enabled successfully!");
   }
 
   bleConnected = true;
@@ -374,7 +374,7 @@ void huntS3Channel() {
     bleScanning = false;
   }
 
-  Serial.println("[ESP-NOW] Mat ACK 3 lan -> Tu do kenh 1..13 tim YoloUNO...");
+  Serial.println("[ESP-NOW] Lost ACK 3 times -> Scanning channels 1..13 for YoloUNO...");
   EspNowPacket probe = buildTelemetryPacket();
 
   for (uint8_t ch = 1; ch <= 13; ch++) {
@@ -391,7 +391,7 @@ void huntS3Channel() {
     }
 
     if (espNowLastOk) {
-      Serial.printf("[ESP-NOW] >>> BAT LAI DUOC YOLOUNO O KENH %u!\n", ch);
+      Serial.printf("[ESP-NOW] >>> RECAPTURED YOLOUNO ON CHANNEL %u!\n", ch);
       espNowFailCount = 0;
       isHuntingChan   = false;
       return;
@@ -401,7 +401,7 @@ void huntS3Channel() {
   lockEspNowChannel(DEFAULT_WIFI_CHAN);
   espNowFailCount = 0;
   isHuntingChan   = false;
-  Serial.printf("[ESP-NOW] Chua thay YoloUNO -> Tam dung o kenh %u.\n", DEFAULT_WIFI_CHAN);
+  Serial.printf("[ESP-NOW] YoloUNO not found -> Pausing on channel %u.\n", DEFAULT_WIFI_CHAN);
 }
 
 uint8_t detectWiFiChannel(const char* ssid) {
@@ -409,11 +409,11 @@ uint8_t detectWiFiChannel(const char* ssid) {
   for (int i = 0; i < n; i++) {
     if (WiFi.SSID(i) == ssid) {
       uint8_t ch = WiFi.channel(i);
-      Serial.printf("[WIFI] Tim thay '%s' o kenh %u\n", ssid, ch);
+      Serial.printf("[WIFI] Found '%s' on channel %u\n", ssid, ch);
       return ch;
     }
   }
-  Serial.printf("[WIFI] Khong thay '%s', dung kenh mac dinh %u\n",
+  Serial.printf("[WIFI] '%s' not found, using default channel %u\n",
                 ssid, DEFAULT_WIFI_CHAN);
   return DEFAULT_WIFI_CHAN;
 }
@@ -422,14 +422,14 @@ void initEspNow() {
   WiFi.mode(WIFI_STA);
   WiFi.disconnect();
 
-  Serial.print("[WROOM] MAC Wi-Fi cua node nay: ");
+  Serial.print("[WROOM] Wi-Fi MAC of this node: ");
   Serial.println(WiFi.macAddress());
 
   uint8_t initChan = detectWiFiChannel(TARGET_WIFI_SSID);
   lockEspNowChannel(initChan);
 
   if (esp_now_init() != ESP_OK) {
-    Serial.println("[ESP-NOW] Khoi tao that bai!");
+    Serial.println("[ESP-NOW] Init failed!");
     return;
   }
 
@@ -443,7 +443,7 @@ void initEspNow() {
   peerInfo.encrypt = false;
 
   if (esp_now_add_peer(&peerInfo) != ESP_OK) {
-    Serial.println("[ESP-NOW] Khong the them peer YoloUNO!");
+    Serial.println("[ESP-NOW] Failed to add YoloUNO peer!");
   }
 }
 

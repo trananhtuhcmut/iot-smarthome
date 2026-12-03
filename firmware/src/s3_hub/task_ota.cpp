@@ -28,7 +28,7 @@ static void reportOtaStatus(const char* state, const char* errMsg = "") {
 
 static void TaskOtaWorker(void* pvParameters) {
   OtaJob job = pendingOtaJob;
-  Serial.printf("\n[OTA] >>> Bat dau tai firmware %s (%s) tu: %s\n",
+  Serial.printf("\n[OTA] >>> Starting firmware download %s (%s) from: %s\n",
                 job.version, job.title, job.url);
 
   HTTPClient http;
@@ -36,7 +36,7 @@ static void TaskOtaWorker(void* pvParameters) {
   http.setTimeout(15000);
 
   if (!http.begin(job.url)) {
-    Serial.println("[OTA] Loi khoi tao HTTPClient!");
+    Serial.println("[OTA] HTTPClient init failed!");
     reportOtaStatus("FAILED", "http_begin_failed");
     otaInProgress = false;
     vTaskDelete(NULL);
@@ -45,7 +45,7 @@ static void TaskOtaWorker(void* pvParameters) {
 
   int httpCode = http.GET();
   if (httpCode != HTTP_CODE_OK) {
-    Serial.printf("[OTA] Tai file that bai, HTTP code=%d\n", httpCode);
+    Serial.printf("[OTA] File download failed, HTTP code=%d\n", httpCode);
     char errBuf[32];
     snprintf(errBuf, sizeof(errBuf), "http_%d", httpCode);
     reportOtaStatus("FAILED", errBuf);
@@ -61,7 +61,7 @@ static void TaskOtaWorker(void* pvParameters) {
   }
 
   if (contentLen <= 0) {
-    Serial.println("[OTA] Khong xac dinh duoc kich thuoc file .bin!");
+    Serial.println("[OTA] Could not determine .bin file size!");
     reportOtaStatus("FAILED", "invalid_size");
     http.end();
     otaInProgress = false;
@@ -70,7 +70,7 @@ static void TaskOtaWorker(void* pvParameters) {
   }
 
   if (!Update.begin((size_t)contentLen, U_FLASH)) {
-    Serial.printf("[OTA] Khong du bo nho flash OTA (can %d bytes)\n", contentLen);
+    Serial.printf("[OTA] Not enough OTA flash space (need %d bytes)\n", contentLen);
     Update.printError(Serial);
     reportOtaStatus("FAILED", "not_enough_space");
     http.end();
@@ -101,13 +101,13 @@ static void TaskOtaWorker(void* pvParameters) {
         int pct = (int)((written * 100ULL) / (size_t)contentLen);
         if (pct / 10 != lastPct / 10) {
           lastPct = pct;
-          Serial.printf("[OTA] Dang nap flash: %d%% (%u/%d bytes)\n",
+          Serial.printf("[OTA] Flashing: %d%% (%u/%d bytes)\n",
                         pct, (unsigned)written, contentLen);
         }
       }
     } else {
       if (millis() - lastDataMs > 10000) {
-        Serial.println("[OTA] Timeout cho du lieu HTTP!");
+        Serial.println("[OTA] HTTP data timeout!");
         break;
       }
       vTaskDelay(pdMS_TO_TICKS(5));
@@ -118,12 +118,12 @@ static void TaskOtaWorker(void* pvParameters) {
   http.end();
 
   if (written == (size_t)contentLen && Update.end(true)) {
-    Serial.printf("[OTA] >>> NAP THANH CONG %u bytes! Khoi dong lai sang ban %s...\n",
+    Serial.printf("[OTA] >>> FLASH SUCCEEDED %u bytes! Rebooting to version %s...\n",
                   (unsigned)written, job.version);
     vTaskDelay(pdMS_TO_TICKS(500));
     ESP.restart();
   } else {
-    Serial.printf("[OTA] NAP THAT BAI (%u/%d bytes)!\n", (unsigned)written, contentLen);
+    Serial.printf("[OTA] FLASH FAILED (%u/%d bytes)!\n", (unsigned)written, contentLen);
     Update.abort();
     reportOtaStatus("FAILED", "flash_write_failed");
     otaInProgress = false;
@@ -134,14 +134,14 @@ static void TaskOtaWorker(void* pvParameters) {
 
 bool requestOtaUpdate(const char* url, const char* version, const char* title, uint32_t expectedSize) {
   if (otaInProgress) {
-    Serial.println("[OTA] Dang co tien trinh OTA chay -> Bo qua.");
+    Serial.println("[OTA] OTA update already in progress -> Ignoring.");
     return false;
   }
   if (url == nullptr || strlen(url) == 0) {
     return false;
   }
   if (version != nullptr && strcmp(version, FW_VERSION) == 0) {
-    Serial.printf("[OTA] Mach dang o san phien ban %s -> Bo qua.\n", FW_VERSION);
+    Serial.printf("[OTA] Device already on version %s -> Ignoring.\n", FW_VERSION);
     return false;
   }
 

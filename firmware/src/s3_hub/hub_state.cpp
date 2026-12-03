@@ -144,9 +144,9 @@ void loadConfigFromNvs() {
     xSemaphoreGive(xConfigMutex);
   }
 
-  Serial.printf("[NVS] Da nap cau hinh | WiFi='%s' | MQTT='%s:%u'\n",
-                strlen(cfg.wifi_ssid) ? cfg.wifi_ssid : "(CHUA CAI DAT)",
-                strlen(cfg.mqtt_host) ? cfg.mqtt_host : "(CHUA CAI DAT)",
+  Serial.printf("[NVS] Loaded config | WiFi='%s' | MQTT='%s:%u'\n",
+                strlen(cfg.wifi_ssid) ? cfg.wifi_ssid : "(NOT CONFIGURED)",
+                strlen(cfg.mqtt_host) ? cfg.mqtt_host : "(NOT CONFIGURED)",
                 cfg.mqtt_port);
 }
 
@@ -166,7 +166,7 @@ void saveConfigToNvs(const AppConfig& cfg) {
     xSemaphoreGive(xConfigMutex);
   }
 
-  Serial.printf("[NVS] Da luu cau hinh moi | WiFi='%s' | MQTT='%s:%u'\n",
+  Serial.printf("[NVS] Saved new config | WiFi='%s' | MQTT='%s:%u'\n",
                 cfg.wifi_ssid, cfg.mqtt_host, cfg.mqtt_port);
 }
 
@@ -175,7 +175,7 @@ void clearConfigNvs() {
     prefs.clear();
     prefs.end();
   }
-  Serial.println("[NVS] >>> DA XOA SACH CAU HINH (FACTORY RESET)!");
+  Serial.println("[NVS] >>> CONFIG CLEARED (FACTORY RESET)!");
 }
 
 bool applyToggleFromUi() {

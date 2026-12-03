@@ -323,7 +323,7 @@ void loop() {
       if (sscanf(pkt.alert_msg, "%u|%31[^\n]", &hubCh, hubSsid) == 2) {
         bool infoChanged = (strcmp(g_hubWifiSsid, hubSsid) != 0);
         if (hubCh >= 1 && hubCh <= 13 && g_espnowChannel != (uint8_t)hubCh) {
-          Serial.printf("[ESP-NOW] Dong bo kenh theo Hub: %u -> %u\n",
+          Serial.printf("[ESP-NOW] Synced channel with Hub: %u -> %u\n",
                         g_espnowChannel, hubCh);
           applyEspNowChannel((uint8_t)hubCh);
           infoChanged = true;

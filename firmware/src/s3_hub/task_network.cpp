@@ -36,7 +36,7 @@ void startMdnsService() {
   MDNS.end();
   if (MDNS.begin("yolouno")) {
     MDNS.addService("http", "tcp", 80);
-    Serial.println("[mDNS] San sang tai: http://yolouno.local/");
+    Serial.println("[mDNS] Ready at: http://yolouno.local/");
   }
 }
 
@@ -48,7 +48,7 @@ void initWiFiInitial() {
   AppConfig cfg = getConfigSnapshot();
   if (strlen(cfg.wifi_ssid) > 0) {
     WiFi.begin(cfg.wifi_ssid, cfg.wifi_pass);
-    Serial.printf("[WIFI] Dang ket noi router '%s'", cfg.wifi_ssid);
+    Serial.printf("[WIFI] Connecting to router '%s'", cfg.wifi_ssid);
 
     uint32_t t0 = millis();
     while (WiFi.status() != WL_CONNECTED && (millis() - t0 < 10000)) {
@@ -60,13 +60,13 @@ void initWiFiInitial() {
     if (WiFi.status() == WL_CONNECTED) {
       WiFi.softAPdisconnect(true);
       startMdnsService();
-      Serial.printf("[WIFI] Ket noi router OK! Web T07 LAN: http://%s/ | Kenh: %ld\n",
+      Serial.printf("[WIFI] Router connected! Web T07 LAN: http://%s/ | Channel: %ld\n",
                     WiFi.localIP().toString().c_str(), (long)WiFi.channel());
     } else {
-      Serial.println("[WIFI] Khong vao duoc router -> FSM se chuyen sang AP cuu ho.");
+      Serial.println("[WIFI] Could not reach router -> FSM switching to rescue AP.");
     }
   } else {
-    Serial.println("[WIFI] NVS chua co Wi-Fi -> Chuyen thang sang AP cau hinh.");
+    Serial.println("[WIFI] No Wi-Fi in NVS -> Switching directly to config AP.");
     delay(400);
   }
 }
@@ -201,14 +201,14 @@ static bool connectMqttOnce() {
   String clientId = "YoloUNO_Hub_" + String((uint32_t)ESP.getEfuseMac(), HEX);
   const char* lwtPayload = "{\"device\":\"YoloUNO_Hub\",\"online\":false}";
 
-  Serial.printf("[MQTT] Thu ket noi Broker %s:%u ...\n", activeMqttHost, activeMqttPort);
+  Serial.printf("[MQTT] Trying to connect Broker %s:%u ...\n", activeMqttHost, activeMqttPort);
   bool ok = (strlen(activeMqttUser) > 0)
     ? mqttClient.connect(clientId.c_str(), activeMqttUser, activeMqttPass, TOPIC_HUB_STATUS, 1, true, lwtPayload)
     : mqttClient.connect(clientId.c_str(), TOPIC_HUB_STATUS, 1, true, lwtPayload);
 
   if (ok) {
     mqttFailStreak = 0;
-    Serial.println("[MQTT] >>> KET NOI LOCAL BROKER THANH CONG!");
+    Serial.println("[MQTT] >>> CONNECTED TO LOCAL BROKER SUCCESSFULLY!");
     mqttClient.subscribe(TOPIC_CMD_SWITCH, 1);
     mqttClient.subscribe(TOPIC_CMD_MODE, 1);
     mqttClient.subscribe(TOPIC_AI_ALERT, 1);
@@ -220,7 +220,7 @@ static bool connectMqttOnce() {
 
   if (mqttFailStreak < 10) mqttFailStreak++;
   uint32_t nextWaitSec = (mqttFailStreak >= 3) ? (MQTT_RETRY_SLOW_MS / 1000) : (MQTT_RETRY_FAST_MS / 1000);
-  Serial.printf("[MQTT] Broker chua phan hoi (rc=%d) -> Giu Web LAN + WS, thu lai sau %lus.\n",
+  Serial.printf("[MQTT] Broker not responding (rc=%d) -> Keeping Web LAN + WS, retrying in %lus.\n",
                 mqttClient.state(), (unsigned long)nextWaitSec);
   return false;
 }
@@ -237,7 +237,7 @@ void enterWifiOfflineAp() {
   lastWifiRetryMs = millis();
   isRetryingWifi  = false;
 
-  Serial.printf("[WIFI] Phat AP '%s' (Pass: %s | Kenh %d | Web: http://%s/)\n",
+  Serial.printf("[WIFI] Broadcasting AP '%s' (Pass: %s | Channel %d | Web: http://%s/)\n",
                 FALLBACK_AP_SSID, FALLBACK_AP_PASS, FALLBACK_CHANNEL,
                 WiFi.softAPIP().toString().c_str());
 }
@@ -262,7 +262,7 @@ void TaskNetworkMqtt(void* pvParameters) {
 
           provDeadlineMs = millis() + 12000;
           wifiProvState  = PROV_CONNECTING;
-          Serial.printf("[PROV] Dang ket noi router '%s' (giu song song AP)...\n", cfg.wifi_ssid);
+          Serial.printf("[PROV] Connecting to router '%s' (keeping AP alive)...\n", cfg.wifi_ssid);
         }
       } else if (wifiProvState == PROV_CONNECTING) {
         if (WiFi.status() == WL_CONNECTED) {
@@ -273,17 +273,17 @@ void TaskNetworkMqtt(void* pvParameters) {
           provIpDelivered = false;
           apShutdownAtMs  = millis() + 15000;
           wifiProvState   = PROV_SUCCESS;
-          Serial.printf("[PROV] >>> Router da cap IP: %s (cho hien len web 5s truoc khi tat AP)\n",
+          Serial.printf("[PROV] >>> Router assigned IP: %s (showing on web for 5s before closing AP)\n",
                         provAssignedIp);
         } else if ((int32_t)(millis() - provDeadlineMs) >= 0) {
-          Serial.println("[PROV] Ket noi Wi-Fi that bai!");
+          Serial.println("[PROV] Wi-Fi connection failed!");
           wifiProvState     = PROV_FAILED;
           provFailClearAtMs = millis() + 8000;
           enterWifiOfflineAp();
         }
       } else if (wifiProvState == PROV_SUCCESS) {
         if ((int32_t)(millis() - apShutdownAtMs) >= 0) {
-          Serial.printf("[PROV] Het 5s hien thi IP -> Tat SoftAP, chuyen sang LAN (%s)\n",
+          Serial.printf("[PROV] 5s IP display elapsed -> Stopping SoftAP, switching to LAN (%s)\n",
                         provAssignedIp);
           WiFi.softAPdisconnect(true);
           wifiProvState     = PROV_IDLE;
@@ -337,7 +337,7 @@ void TaskNetworkMqtt(void* pvParameters) {
           break;
         }
         if (!mqttClient.connected()) {
-          Serial.println("[MQTT] Mat ket noi Broker -> Chuyen sang che do LAN (Tim)!");
+          Serial.println("[MQTT] Disconnected from Broker -> Switching to LAN mode (Purple)!");
           lastMqttRetryMs = millis();
           mqttFailStreak  = 0;
           setNetState(NET_MQTT_OFFLINE_LAN);
@@ -393,7 +393,7 @@ void TaskNetworkMqtt(void* pvParameters) {
           isRetryingWifi    = false;
           forceMqttRetryNow = true;
           mqttFailStreak    = 0;
-          Serial.printf("[WIFI] >>> Router da song lai! Kenh %ld | Web LAN: http://%s/\n",
+          Serial.printf("[WIFI] >>> Router is back online! Channel %ld | Web LAN: http://%s/\n",
                         (long)WiFi.channel(), WiFi.localIP().toString().c_str());
           setNetState(NET_MQTT_OFFLINE_LAN);
           break;
@@ -404,11 +404,11 @@ void TaskNetworkMqtt(void* pvParameters) {
 
         if (isRetryingWifi) {
           if (millis() - wifiRetryStartMs >= WIFI_RETRY_TIMEOUT_MS) {
-            Serial.println("[WIFI] Router van offline -> Khoa lai kenh 1.");
+            Serial.println("[WIFI] Router still offline -> Locking back to channel 1.");
             enterWifiOfflineAp();
           }
         } else if (millis() - lastWifiRetryMs >= WIFI_RETRY_INTERVAL_MS) {
-          Serial.printf("[WIFI] Thu ket noi lai router '%s'...\n", cfg.wifi_ssid);
+          Serial.printf("[WIFI] Retrying connection to router '%s'...\n", cfg.wifi_ssid);
           isRetryingWifi   = true;
           wifiRetryStartMs = millis();
           WiFi.begin(cfg.wifi_ssid, cfg.wifi_pass);

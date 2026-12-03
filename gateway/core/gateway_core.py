@@ -189,7 +189,7 @@ class LocalIoTGateway:
         if fw_ver:
             self.current_hub_fw_version = fw_ver
             if self.pending_ota and fw_ver == self.pending_ota["version"]:
-                print(f"[OTA] === YoloUNO_Hub DA LEN BAN {fw_ver} THANH CONG! ===")
+                print(f"[OTA] === YoloUNO_Hub UPDATED TO VERSION {fw_ver} SUCCESSFULLY! ===")
                 self._report_cloud_ota_state(
                     "UPDATED",
                     title=self.pending_ota["title"],
@@ -437,7 +437,7 @@ class LocalIoTGateway:
         server = ThreadingHTTPServer(("0.0.0.0", OTA_HTTP_PORT), handler)
         t = threading.Thread(target=server.serve_forever, daemon=True)
         t.start()
-        print(f"[OTA-HTTP] Dang phuc vu file .bin tai http://{self._get_lan_ip()}:{OTA_HTTP_PORT}/")
+        print(f"[OTA-HTTP] Serving .bin files at http://{self._get_lan_ip()}:{OTA_HTTP_PORT}/")
 
     def _report_cloud_ota_state(self, state: str, error: str = "", title: str = "", version: str = ""):
         vals = {"fw_state": state}
@@ -456,7 +456,7 @@ class LocalIoTGateway:
         st = data.get("fw_state", "")
         err = data.get("fw_error", "")
         if st == "FAILED":
-            print(f"[OTA] YoloUNO bao loi nap flash: {err}")
+            print(f"[OTA] YoloUNO reported flash error: {err}")
             self._report_cloud_ota_state("FAILED", error=err)
             self.pending_ota = None
             self.ota_busy = False
@@ -481,7 +481,7 @@ class LocalIoTGateway:
             return
 
         if fw_ver == self.current_hub_fw_version:
-            print(f"[OTA] YoloUNO_Hub da o san phien ban {fw_ver}, bo qua.")
+            print(f"[OTA] YoloUNO_Hub is already on version {fw_ver}, skipping.")
             return
         if self.ota_busy:
             return
@@ -499,12 +499,12 @@ class LocalIoTGateway:
 
         token = YOLOUNO_DEVICE_TOKEN or COREIOT_TOKEN
         if not token:
-            print("[OTA] Thieu YOLOUNO_DEVICE_TOKEN trong file .env!")
+            print("[OTA] Missing YOLOUNO_DEVICE_TOKEN in .env file!")
             self._report_cloud_ota_state("FAILED", error="missing_device_token")
             self.ota_busy = False
             return
 
-        print(f"\n[OTA] Nhan lenh cap nhat tu CoreIOT -> {fw_title} v{fw_ver}")
+        print(f"\n[OTA] Received update command from CoreIOT -> {fw_title} v{fw_ver}")
         self._report_cloud_ota_state("DOWNLOADING")
 
         q = urllib.parse.urlencode({"title": fw_title, "version": fw_ver})
@@ -542,10 +542,10 @@ class LocalIoTGateway:
             }
             self.local_client.publish(TOPIC_CMD_OTA, json.dumps(cmd), qos=1)
             self._report_cloud_ota_state("UPDATING")
-            print(f"[OTA] Da gui lenh OTA xuong YoloUNO: {lan_url} ({len(raw)} bytes)")
+            print(f"[OTA] Sent OTA command to YoloUNO: {lan_url} ({len(raw)} bytes)")
 
         except Exception as e:
-            print(f"[OTA] Loi tai/kiem tra firmware tu CoreIOT: {e}")
+            print(f"[OTA] Error downloading/verifying firmware from CoreIOT: {e}")
             self._report_cloud_ota_state("FAILED", error=str(e)[:60])
             self.pending_ota = None
             self.ota_busy = False

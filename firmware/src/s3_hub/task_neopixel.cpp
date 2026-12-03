@@ -21,7 +21,7 @@ void TaskNeoPixelAndBootBtn(void* pvParameters) {
       if (!wasHoldingBtn) {
         wasHoldingBtn  = true;
         btnHoldStartMs = millis();
-        Serial.println("[BOOT] Dang giu nut BOOT... Giu du 5 giay de xoa cau hinh NVS!");
+        Serial.println("[BOOT] Holding BOOT button... Hold for 5 seconds to erase NVS config!");
       }
 
       uint32_t heldMs = millis() - btnHoldStartMs;
@@ -47,7 +47,7 @@ void TaskNeoPixelAndBootBtn(void* pvParameters) {
     } else if (wasHoldingBtn) {
       wasHoldingBtn     = false;
       lastRenderedState = 255;
-      Serial.println("[BOOT] Da tha nut truoc 5 giay -> Huy Factory Reset.");
+      Serial.println("[BOOT] Released button before 5 seconds -> Factory Reset cancelled.");
     }
     
     if (otaInProgress) {
