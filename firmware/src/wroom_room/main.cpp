@@ -516,7 +516,7 @@ void setup() {
   initEspNow();
 
   // Khởi chạy 3 Task FreeRTOS ghim rõ từng nhân
-  xTaskCreatePinnedToCore(TaskButtonRelay, "BtnRelay", 2048, nullptr, 1, nullptr, 1);
+  xTaskCreatePinnedToCore(TaskButtonRelay, "BtnRelay", 2048, nullptr, 3, nullptr, 1);
   xTaskCreatePinnedToCore(TaskEspNow,      "EspNow",   4096, nullptr, 2, nullptr, 1);
   xTaskCreatePinnedToCore(TaskBleClient,   "BleCli",   6144, nullptr, 1, nullptr, 0);
 
