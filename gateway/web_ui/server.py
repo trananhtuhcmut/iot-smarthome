@@ -44,7 +44,7 @@ class TestAlertCommand(BaseModel):
     alert_code: int = 1
     event: str = "intrusion"
     confidence: float = 0.92
-    message: str = "CANH BAO: PHAT HIEN NGUOI LA (TEST)"
+    message: str = "ALERT: INTRUDER DETECTED (TEST)"
 
 
 # --- Trạng thái tổng hợp lưu trong RAM của Web Server ---
@@ -147,7 +147,7 @@ mqtt_client = mqtt.Client(
 def on_mqtt_connect(client, userdata, flags, reason_code, properties):
     if reason_code == 0:
         state["gateway"]["mqtt_connected"] = True
-        add_log("SYSTEM", "Web UI đã kết nối Mosquitto Broker")
+        add_log("SYSTEM", "Web UI connected to Mosquitto Broker")
         client.subscribe([
             (TOPIC_TELEMETRY, 0),
             (TOPIC_HUB_STATUS, 1),
@@ -160,7 +160,7 @@ def on_mqtt_connect(client, userdata, flags, reason_code, properties):
 
 def on_mqtt_disconnect(client, userdata, disconnect_flags, reason_code, properties):
     state["gateway"]["mqtt_connected"] = False
-    add_log("SYSTEM", f"Mất kết nối Mosquitto (rc={reason_code})")
+    add_log("SYSTEM", f"Disconnected from Mosquitto (rc={reason_code})")
     notify_clients_from_thread()
 
 
@@ -242,14 +242,14 @@ def on_mqtt_message(client, userdata, msg):
                 "message": "",
                 "ts": int(time.time()),
             }
-            add_log("AI", "Đã xác nhận xóa cảnh báo")
+            add_log("AI", "Alert acknowledged and cleared")
         else:
             state["alert"] = {
                 "active": True,
                 "alert_code": code,
                 "event": event_name,
                 "confidence": float(data.get("confidence", 0.0)),
-                "message": data.get("message", "CANH BAO AN NINH"),
+                "message": data.get("message", "SECURITY ALERT"),
                 "ts": int(data.get("ts", time.time())),
             }
             add_log("ALERT", f"[{event_name.upper()}] {state['alert']['message']}")
@@ -301,7 +301,7 @@ async def cmd_switch(cmd: SwitchCommand):
         "source": "lan_ui",
     }
     mqtt_client.publish(TOPIC_CMD_SWITCH, json.dumps(payload), qos=1)
-    add_log("LAN_UI", f"Đổi {cmd.switch} -> {'BẬT' if cmd.state else 'TẮT'}")
+    add_log("LAN_UI", f"Switched {cmd.switch} -> {'ON' if cmd.state else 'OFF'}")
     await broadcast_state()
     return {"ok": True, "sent": payload}
 
@@ -315,7 +315,7 @@ async def cmd_mode(cmd: ModeCommand):
         "source": "lan_ui",
     }
     mqtt_client.publish(TOPIC_CMD_MODE, json.dumps(payload), qos=1)
-    add_log("LAN_UI", f"Chế độ Ra khỏi nhà (Away Mode) -> {'BẬT' if cmd.away_mode else 'TẮT'}")
+    add_log("LAN_UI", f"Away Mode -> {'ON' if cmd.away_mode else 'OFF'}")
     await broadcast_state()
     return {"ok": True, "sent": payload}
 
