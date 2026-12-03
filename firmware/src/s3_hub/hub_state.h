@@ -23,7 +23,7 @@
 #define HISTORY_MIN_INTERVAL_MS 2000
 
 #define FW_NAME    "YoloUNO_Hub_FW"
-#define FW_VERSION "1.3.2-ota"
+#define FW_VERSION "1.4.1-ota-demo"
 
 // ==================== 5 LOCAL MQTT TOPICS (CONTRACT 2) ====================
 extern const char* TOPIC_TELEMETRY;
