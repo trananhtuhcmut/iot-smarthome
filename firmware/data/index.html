@@ -510,7 +510,8 @@
     <a href="/config"><button class="gray">Wi-Fi &amp; MQTT Settings</button></a>
   </div>
 
-  <small id="metaInfo">FW: --- | WS: Connecting...</small>
+  <small id="metaInfo"> WS: Connecting...</small>
+  <small class="footer">Firmware: <strong id="fwInfo">Loading...</strong></small>
 
   <script>
     let lastHistTemp = [];
@@ -695,8 +696,15 @@
         drawChart(lastHistTemp, lastHistHum);
       }
 
-      lastMetaBase = `FW: ${d.fw_version} | Ch: ${d.channel} | MAC: ${d.mac}`;
+          const fwEl = document.getElementById('fwInfo');
+      if (fwEl) {
+        fwEl.textContent = (d.fw_name ? d.fw_name + ' ' : '') + (d.fw_version || '--');
+      }
+
+      lastMetaBase = `Ch: ${d.channel} | MAC: ${d.mac}`;
       updateMetaFooter();
+      
+
     }
 
     async function fetchFallbackStatus() {
@@ -760,6 +768,8 @@
     setInterval(() => {
       if (!wsConnected) fetchFallbackStatus();
     }, 3000);
+
+
   </script>
 </body>
 </html>

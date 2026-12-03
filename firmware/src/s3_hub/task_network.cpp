@@ -175,7 +175,7 @@ static void onMqttMessage(char* topic, byte* payload, unsigned int length) {
     publishHubStatus();
   } else if (strcmp(topic, TOPIC_AI_ALERT) == 0) {
     uint8_t code    = doc["alert_code"] | ALERT_NONE;
-    const char* msg = doc["message"]    | (code == ALERT_NONE ? "OK" : "CANH BAO AN NINH");
+    const char* msg = doc["message"]    | (code == ALERT_NONE ? "OK" : "SECURITY ALERT");
 
     if (xSemaphoreTake(xStateMutex, pdMS_TO_TICKS(100)) == pdTRUE) {
       sysState.alert_code = code;

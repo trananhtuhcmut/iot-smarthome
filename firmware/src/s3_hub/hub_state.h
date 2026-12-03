@@ -22,7 +22,8 @@
 #define HISTORY_MAX_POINTS      30    // Lưu 30 mẫu gần nhất cho đồ thị offline
 #define HISTORY_MIN_INTERVAL_MS 2000
 
-#define FW_VERSION "1.3.1-ws-prov"
+#define FW_NAME    "YoloUNO_Hub_FW"
+#define FW_VERSION "1.3.2-ota"
 
 // ==================== 5 TOPIC LOCAL MQTT (HỢP ĐỒNG 2) ====================
 extern const char* TOPIC_TELEMETRY;

@@ -16,7 +16,7 @@
 #define PIN_DHT          4      // Chân DATA của DHT11 nối vào GPIO 4
 #define DHT_TYPE         DHT11
 #define PIN_STATUS_LED   2      // LED xanh đơn tích hợp sẵn trên ESP32 DevKit V1
-#define PIN_OUT_LOW      18     // Đổi từ GPIO 5 sang GPIO 18 để tránh chân strapping
+#define PIN_OUT_LOW      3     // Đổi từ GPIO 5 sang GPIO 18 để tránh chân strapping
 
 const uint32_t UPDATE_INTERVAL_MS = 3000;
 
