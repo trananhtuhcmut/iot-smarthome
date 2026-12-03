@@ -112,7 +112,7 @@ static void TaskOtaWorker(void* pvParameters) {
       }
       vTaskDelay(pdMS_TO_TICKS(5));
     }
-    vTaskDelay(pdMS_TO_TICKS(1)); // Nhường CPU tránh Watchdog
+    vTaskDelay(pdMS_TO_TICKS(1)); // Yield CPU to prevent Watchdog trigger
   }
 
   http.end();

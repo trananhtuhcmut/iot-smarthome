@@ -489,11 +489,11 @@
           document.getElementById('barFill').style.width = '0%';
         }
       } catch (e) {
-        // Bỏ qua lỗi tạm thời (~1-2s) nếu điện thoại đang chuyển kênh sóng cùng SoftAP
+        // Ignore transient errors (~1-2s) while phone is switching Wi-Fi channel with SoftAP
       }
     }
 
-    // Nếu vừa bấm Reset NVS (/reset) thì không cần poll nối Wi-Fi
+    // Skip polling Wi-Fi status if Reset NVS (/reset) was just clicked
     if (window.location.pathname === '/reset') {
       document.getElementById('iconRing').innerHTML = iconOk;
       document.getElementById('titleText').textContent = 'Factory Reset Complete';

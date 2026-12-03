@@ -126,12 +126,12 @@ static void executeEspNowTx(EspNowTxAction action) {
     }
     pkt.msg_type = MSG_STATE_SYNC;
 
-    // Chỉ gán báo mất MQTT nếu không có cảnh báo khẩn đang bật
+    // Only assign MQTT offline alert if no emergency alert is active
     if (pkt.alert_code == ALERT_NONE && currentNetState != NET_ONLINE) {
       pkt.alert_code = ALERT_GATEWAY_OFFLINE;
     }
 
-    // Mượn alert_msg[32] gửi "<ch>|<ssid>" khi không có cảnh báo khẩn
+    // Borrow alert_msg[32] to send "<ch>|<ssid>" when no emergency alert is active
     if (pkt.alert_code == ALERT_NONE || pkt.alert_code == ALERT_GATEWAY_OFFLINE) {
       int ch = FALLBACK_CHANNEL;
       String ssidStr = "--";

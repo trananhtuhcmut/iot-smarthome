@@ -7,24 +7,24 @@
 #include <freertos/semphr.h>
 #include "espnow_protocol.h"
 
-// ==================== CẤU HÌNH PHẦN CỨNG & MẠNG ====================
-#define NEO_PIN          45    // Đèn RGB NeoPixel tích hợp trên YoloUNO (ESP32-S3)
+// ==================== HARDWARE & NETWORK CONFIGURATION ====================
+#define NEO_PIN          45    // Built-in NeoPixel RGB LED on YoloUNO (ESP32-S3)
 #define LED_COUNT        1
-#define NEO_BRIGHTNESS   60    // Độ sáng 0-255
-#define PIN_BOOT_BTN     0     // Nút BOOT tích hợp (nhấn giữ 5s để reset NVS)
+#define NEO_BRIGHTNESS   60    // Brightness 0-255
+#define PIN_BOOT_BTN     0     // Built-in BOOT button (hold 5s to reset NVS)
 
 #define FALLBACK_CHANNEL  1
 #define FALLBACK_AP_SSID  "YoloUNO_Offline"
 #define FALLBACK_AP_PASS  "12345678"
 #define DEFAULT_MQTT_PORT 1883
 
-#define ESPNOW_TIMEOUT_MS       10000 // Quá 10s không có gói từ WROOM -> Offline
-#define HISTORY_MAX_POINTS      30    // Lưu 30 mẫu gần nhất cho đồ thị offline
+#define ESPNOW_TIMEOUT_MS       10000 // >10s without packet from WROOM -> Offline
+#define HISTORY_MAX_POINTS      30    // Keep last 30 samples for offline chart
 #define HISTORY_MIN_INTERVAL_MS 2000
 
 #define FW_VERSION "1.3.1-ws-prov"
 
-// ==================== 5 TOPIC LOCAL MQTT (HỢP ĐỒNG 2) ====================
+// ==================== 5 LOCAL MQTT TOPICS (CONTRACT 2) ====================
 extern const char* TOPIC_TELEMETRY;
 extern const char* TOPIC_HUB_STATUS;
 extern const char* TOPIC_CMD_SWITCH;
@@ -33,12 +33,12 @@ extern const char* TOPIC_AI_ALERT;
 extern const char* TOPIC_CMD_OTA;
 extern const char* TOPIC_OTA_STATUS;
 
-// ==================== ENUMS & STRUCTS DÙNG CHUNG ====================
+// ==================== SHARED ENUMS & STRUCTS ====================
 enum NetState : uint8_t {
-  NET_INIT             = 0, // Đỏ: Đang khởi tạo / đang kết nối Wi-Fi
-  NET_ONLINE           = 1, // Xanh lá: Wi-Fi OK + MQTT OK
-  NET_MQTT_OFFLINE_LAN = 2, // Tím: Wi-Fi LAN OK, MQTT chưa bật/lỗi
-  NET_WIFI_OFFLINE_AP  = 3  // Xanh dương: Mất Wi-Fi / Chưa cấu hình -> AP kênh 1
+  NET_INIT             = 0, // Red: Initializing / connecting to Wi-Fi
+  NET_ONLINE           = 1, // Green: Wi-Fi OK + MQTT OK
+  NET_MQTT_OFFLINE_LAN = 2, // Purple: Wi-Fi LAN OK, MQTT offline/error
+  NET_WIFI_OFFLINE_AP  = 3  // Blue: Wi-Fi lost / Unconfigured -> AP channel 1
 };
 
 enum EspNowTxAction : uint8_t {
@@ -49,10 +49,10 @@ enum EspNowTxAction : uint8_t {
 
 enum WifiProvState : uint8_t {
   PROV_IDLE       = 0,
-  PROV_PENDING    = 1, // Chờ 500ms để trình duyệt tải xong saved.html
-  PROV_CONNECTING = 2, // Đang nối router (giữ song song SoftAP)
-  PROV_SUCCESS    = 3, // Đã có IP -> giữ AP thêm 5s cho người dùng xem IP
-  PROV_FAILED     = 4  // Sai mật khẩu -> báo lỗi 8s rồi trả về FSM thường
+  PROV_PENDING    = 1, // Wait 500ms for browser to finish loading saved.html
+  PROV_CONNECTING = 2, // Connecting to router (keep SoftAP alive in parallel)
+  PROV_SUCCESS    = 3, // Got IP -> keep AP for 5s so user can see assigned IP
+  PROV_FAILED     = 4  // Wrong password -> report error for 8s then return to normal FSM
 };
 
 struct AppConfig {
@@ -88,7 +88,7 @@ struct HistoryPoint {
   float hum;
 };
 
-// ==================== BIẾN DÙNG CHUNG GIỮA CÁC MODULE ====================
+// ==================== SHARED VARIABLES ACROSS MODULES ====================
 extern SemaphoreHandle_t xStateMutex;
 extern SemaphoreHandle_t xConfigMutex;
 extern SemaphoreHandle_t xMqttPubTelemetrySem;
@@ -117,7 +117,7 @@ extern volatile bool     otaInProgress;
 extern char              otaStatusState[16];
 extern char              otaStatusError[64];
 
-// ==================== HÀM TIỆN ÍCH & QUẢN LÝ NVS ====================
+// ==================== UTILITIES & NVS MANAGEMENT ====================
 void        initHubIpc();
 const char* netStateToStr(NetState st);
 void        setNetState(NetState nextState);
@@ -125,7 +125,7 @@ void        notifyWebClients();
 void        queueEspNowAction(EspNowTxAction action);
 void        printMac(const uint8_t* mac);
 
-// Chỉ gọi khi ĐÃ giữ xStateMutex
+// Call only while HOLDING xStateMutex
 void        pushEnvHistoryLocked(float temp, float hum);
 SystemState getStateSnapshot();
 

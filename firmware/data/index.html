@@ -756,7 +756,7 @@
     fetchFallbackStatus();
     connectWebSocket();
 
-    // Chỉ dùng HTTP dự phòng khi WebSocket đang đứt
+    // Only use HTTP fallback when WebSocket is disconnected
     setInterval(() => {
       if (!wsConnected) fetchFallbackStatus();
     }, 3000);

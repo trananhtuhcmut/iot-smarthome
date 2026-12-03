@@ -116,7 +116,7 @@ static lv_obj_t *lbl_away_title = NULL;
 static lv_obj_t *sw_away = NULL;
 static lv_obj_t *lbl_away_state = NULL;
 
-// Pop-up canh bao
+// Alert pop-up
 static lv_obj_t *alert_backdrop = NULL;
 static lv_obj_t *alert_modal = NULL;
 static lv_obj_t *lbl_alert_title = NULL;
@@ -511,7 +511,7 @@ void ui_panel_init(RelayToggleCallback relayCb, AwayModeToggleCallback awayCb, b
 
   lv_obj_add_flag(info_backdrop, LV_OBJ_FLAG_HIDDEN);
 
-  // 6. Pop-up canh bao
+  // 6. Alert pop-up
   alert_backdrop = lv_obj_create(scr_main);
   lv_obj_set_size(alert_backdrop, 320, 240);
   lv_obj_set_pos(alert_backdrop, 0, 0);

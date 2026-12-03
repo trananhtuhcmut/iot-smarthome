@@ -364,7 +364,7 @@
         "configuration": {
           "scriptLang": "TBEL",
           "alarmDetailsBuildJs": "var details = {};\nif (metadata.prevAlarmDetails) {\n    details = JSON.parse(metadata.prevAlarmDetails);\n    delete metadata.prevAlarmDetails;\n}\nreturn details;",
-          "alarmDetailsBuildTbel": "return {\r\n    ai_event: msg.ai_event,\r\n    ai_confidence: msg.ai_confidence,\r\n    alert: \"CANH BAO: PHAT HIEN CHAY NO!\"\r\n};",
+          "alarmDetailsBuildTbel": "return {\r\n    ai_event: msg.ai_event,\r\n    ai_confidence: msg.ai_confidence,\r\n    alert: \"ALERT: FIRE DETECTED!\"\r\n};",
           "useMessageAlarmData": false,
           "overwriteAlarmDetails": false,
           "alarmType": "Fire Detected",
@@ -391,7 +391,7 @@
         "configuration": {
           "scriptLang": "TBEL",
           "alarmDetailsBuildJs": "var details = {};\nif (metadata.prevAlarmDetails) {\n    details = JSON.parse(metadata.prevAlarmDetails);\n    delete metadata.prevAlarmDetails;\n}\nreturn details;",
-          "alarmDetailsBuildTbel": "return {\r\n    ai_event: msg.ai_event,\r\n    ai_confidence: msg.ai_confidence,\r\n    alert: \"CANH BAO: PHAT HIEN NGUOI LA!\"\r\n};",
+          "alarmDetailsBuildTbel": "return {\r\n    ai_event: msg.ai_event,\r\n    ai_confidence: msg.ai_confidence,\r\n    alert: \"ALERT: INTRUDER DETECTED!\"\r\n};",
           "useMessageAlarmData": false,
           "overwriteAlarmDetails": false,
           "alarmType": "Intrusion Detected",

@@ -6,7 +6,7 @@ import paho.mqtt.client as mqtt
 BROKER_HOST = "127.0.0.1"
 BROKER_PORT = 1883
 
-# 5 Topic cố định theo Hợp đồng 2
+# 5 Fixed Topics per Contract 2
 TOPIC_TELEMETRY  = "smarthome/bedroom/telemetry"
 TOPIC_HUB_STATUS = "smarthome/hub/status"
 TOPIC_CMD_SWITCH = "smarthome/cmd/switch"
@@ -14,24 +14,24 @@ TOPIC_CMD_MODE   = "smarthome/cmd/mode"
 TOPIC_AI_ALERT   = "smarthome/ai/alert"
 
 state = {
-    "espnow_online": True,        # [MỚI] Trạng thái kết nối ESP-NOW tới WROOM
-    "ble_online": True,           # Trạng thái kết nối BLE tới ESP32-C3 (DHT11)
+    "espnow_online": True,        # [NEW] ESP-NOW connection status to WROOM
+    "ble_online": True,           # BLE connection status to ESP32-C3 (DHT11)
     "temperature": 28.5,
     "humidity": 65.2,
     "light": 420,
     "switches": {
-        "sw1_bed_light": True,    # [MỚI] Rút gọn còn đúng 1 relay đèn phòng ngủ
+        "sw1_bed_light": True,    # [NEW] Simplified to 1 bedroom light relay
     },
     "away_mode": False,
-    "fw_version": "1.2.0-chart",  # [MỚI]
+    "fw_version": "1.2.0-chart",  # [NEW]
     "wifi_channel": 6,
     "rssi": -54,
-    "ip": "192.168.1.70",         # [MỚI] IP LAN hiện tại của YoloUNO
+    "ip": "192.168.1.70",         # [NEW] Current LAN IP of YoloUNO
 }
 
 
 def publish_hub_status(client):
-    """Hàm gom việc gửi smarthome/hub/status (QoS 1, Retain = True)."""
+    """Helper to publish smarthome/hub/status (QoS 1, Retain = True)."""
     status_payload = {
         "device": "YoloUNO_Hub",
         "online": True,
@@ -46,7 +46,7 @@ def publish_hub_status(client):
 
 
 def publish_telemetry(client):
-    """Gửi ngay gói telemetry (định kỳ 3s hoặc ngay khi đổi trạng thái)."""
+    """Publish telemetry immediately (every 3s or upon state change)."""
     telemetry_payload = {
         "device": "Bedroom_Node",
         "ts": int(time.time()),
@@ -68,7 +68,7 @@ def publish_telemetry(client):
 
 def on_connect(client, userdata, flags, reason_code, properties):
     if reason_code == 0:
-        print("[MOCK-S3] Đã kết nối Mosquitto Broker thành công!")
+        print("[MOCK-S3] Connected to Mosquitto Broker successfully!")
         client.subscribe([
             (TOPIC_CMD_SWITCH, 1),
             (TOPIC_CMD_MODE, 1),
@@ -76,7 +76,7 @@ def on_connect(client, userdata, flags, reason_code, properties):
         ])
         publish_hub_status(client)
     else:
-        print(f"[MOCK-S3] Kết nối thất bại, mã lỗi: {reason_code}")
+        print(f"[MOCK-S3] Connection failed, error code: {reason_code}")
 
 
 def on_message(client, userdata, msg):
@@ -84,39 +84,39 @@ def on_message(client, userdata, msg):
     try:
         payload = json.loads(msg.payload.decode("utf-8"))
     except json.JSONDecodeError:
-        print(f"[MOCK-S3] Nhận JSON lỗi trên {topic}: {msg.payload}")
+        print(f"[MOCK-S3] Received malformed JSON on {topic}: {msg.payload}")
         return
 
-    print(f"\n[MOCK-S3] <- Nhận từ {topic}: {payload}")
+    print(f"\n[MOCK-S3] <- Received from {topic}: {payload}")
 
     if topic == TOPIC_CMD_SWITCH:
         sw_name = payload.get("switch")
         sw_state = payload.get("state")
         if sw_name in state["switches"] and isinstance(sw_state, bool):
             state["switches"][sw_name] = sw_state
-            print(f"[MOCK-S3] Đã đổi {sw_name} = {sw_state} (nguồn: {payload.get('source')})")
-            # Phản hồi telemetry ngay lập tức giống mạch thật khi đổi đèn
+            print(f"[MOCK-S3] Changed {sw_name} = {sw_state} (source: {payload.get('source')})")
+            # Reply with telemetry immediately, matching real hardware behavior
             publish_telemetry(client)
 
     elif topic == TOPIC_CMD_MODE:
         away = payload.get("away_mode")
         if isinstance(away, bool):
             state["away_mode"] = away
-            # [MỚI] Đổi sang key "turn_off_light" theo Hợp đồng 2 mới
+            # [NEW] Switched to "turn_off_light" key per updated Contract 2
             if away and payload.get("turn_off_light", False):
                 state["switches"]["sw1_bed_light"] = False
-                print("[MOCK-S3] Bật Away Mode -> Tự động tắt đèn phòng ngủ!")
+                print("[MOCK-S3] Away Mode enabled -> Automatically turned off bedroom light!")
             else:
-                print(f"[MOCK-S3] Chuyển away_mode = {away}")
+                print(f"[MOCK-S3] Switched away_mode = {away}")
             publish_hub_status(client)
             publish_telemetry(client)
 
     elif topic == TOPIC_AI_ALERT:
         alert_code = payload.get("alert_code", 0)
         if alert_code == 0:
-            print(f"[MOCK-S3] Đã xóa cảnh báo (LVGL & Web T07 ẩn pop-up): {payload.get('message')}")
+            print(f"[MOCK-S3] Alert cleared (LVGL & Web T07 pop-up hidden): {payload.get('message')}")
         else:
-            print(f"[MOCK-S3] !!! BÁO ĐỘNG [code={alert_code}]: {payload.get('message')}")
+            print(f"[MOCK-S3] !!! ALARM [code={alert_code}]: {payload.get('message')}")
 
 
 def main():
@@ -144,7 +144,7 @@ def main():
             time.sleep(3)
 
     except KeyboardInterrupt:
-        print("\n[MOCK-S3] Dừng giả lập chủ động...")
+        print("\n[MOCK-S3] Stopping simulator gracefully...")
         client.publish(TOPIC_HUB_STATUS, lwt_payload, qos=1, retain=True)
         client.loop_stop()
         client.disconnect()

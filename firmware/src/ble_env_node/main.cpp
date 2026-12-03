@@ -8,19 +8,19 @@
 #include <freertos/semphr.h>
 #include "ble_protocol.h"
 
-// ==================== CẤU HÌNH PHẦN CỨNG (ESP32-S3 N16R8) ====================
-// 1 = Sinh dữ liệu ngẫu nhiên (chưa có cảm biến)
-// 0 = Đọc từ cảm biến DHT11 thật ở GPIO 4
+// ==================== HARDWARE CONFIGURATION (ESP32-S3 N16R8) ====================
+// 1 = Generate random mock data (no sensor attached)
+// 0 = Read from real DHT11 sensor on GPIO 4
 #define USE_MOCK_SENSOR  0
 
-#define PIN_DHT          4      // Chân DATA của DHT11 nối vào GPIO 4
+#define PIN_DHT          4      // DHT11 DATA pin connected to GPIO 4
 #define DHT_TYPE         DHT11
-#define PIN_STATUS_LED   2      // LED xanh đơn tích hợp sẵn trên ESP32 DevKit V1
-#define PIN_OUT_LOW      18     // Đổi từ GPIO 5 sang GPIO 18 để tránh chân strapping
+#define PIN_STATUS_LED   2      // Built-in blue LED on ESP32 DevKit V1
+#define PIN_OUT_LOW      18     // Moved from GPIO 5 to GPIO 18 to avoid strapping pin
 
 const uint32_t UPDATE_INTERVAL_MS = 3000;
 
-// ==================== CẤU TRÚC DỮ LIỆU & IPC FREERTOS ====================
+// ==================== DATA STRUCTURES & FREERTOS IPC ====================
 struct EnvReading {
   float temp;
   float hum;
@@ -29,7 +29,7 @@ struct EnvReading {
 QueueHandle_t     xSensorQueue = nullptr;
 SemaphoreHandle_t xLedPulseSem = nullptr;
 
-// ==================== ĐỐI TƯỢNG TOÀN CỤC ====================
+// ==================== GLOBAL OBJECTS ====================
 DHT dht(PIN_DHT, DHT_TYPE);
 NimBLEServer* pServer = nullptr;
 NimBLECharacteristic* pEnvChar = nullptr;
@@ -43,23 +43,23 @@ void setStatusLed(uint8_t r, uint8_t g, uint8_t b) {
   digitalWrite(PIN_STATUS_LED, (r > 0 || g > 0 || b > 0) ? HIGH : LOW);
 }
 
-// ==================== CALLBACK KẾT NỐI BLE (NimBLE 2.x) ====================
+// ==================== BLE CONNECTION CALLBACKS (NimBLE 2.x) ====================
 class EnvServerCallbacks : public NimBLEServerCallbacks {
   void onConnect(NimBLEServer* server, NimBLEConnInfo& connInfo) override {
     deviceConnected = true;
-    Serial.printf("[BLE] Client %s da ket noi!\n", connInfo.getAddress().toString().c_str());
+    Serial.printf("[BLE] Client %s connected!\n", connInfo.getAddress().toString().c_str());
   }
 
   void onDisconnect(NimBLEServer* server, NimBLEConnInfo& connInfo, int reason) override {
     deviceConnected = false;
-    Serial.printf("[BLE] Client ngat ket noi (reason=%d) -> Phat lai Advertising...\n", reason);
+    Serial.printf("[BLE] Client disconnected (reason=%d) -> Restarting Advertising...\n", reason);
     NimBLEDevice::startAdvertising();
   }
 };
 
 static EnvServerCallbacks serverCallbacks;
 
-// ==================== KHỞI TẠO BLE SERVER ====================
+// ==================== INITIALIZE BLE SERVER ====================
 void initBleServer() {
   NimBLEDevice::init(BLE_DEVICE_NAME);
 
@@ -81,12 +81,12 @@ void initBleServer() {
   pAdvertising->enableScanResponse(true);
   pAdvertising->start();
 
-  Serial.printf("[BLE] Dang quang ba '%s' (MAC: %s)\n",
+  Serial.printf("[BLE] Advertising '%s' (MAC: %s)\n",
                 BLE_DEVICE_NAME,
                 NimBLEDevice::getAddress().toString().c_str());
 }
 
-// ==================== ĐỌC / SINH DỮ LIỆU CẢM BIẾN ====================
+// ==================== READ / GENERATE SENSOR DATA ====================
 bool readEnvData(EnvReading& out) {
 #if USE_MOCK_SENSOR
   float deltaTemp = random(-6, 7) / 10.0f;
@@ -102,7 +102,7 @@ bool readEnvData(EnvReading& out) {
   float h = dht.readHumidity();
   float t = dht.readTemperature();
   if (isnan(h) || isnan(t)) {
-    Serial.println("[DHT11] Loi doc cam bien! Kiem tra day DATA (GPIO 4) va nguon 3.3V.");
+    Serial.println("[DHT11] Sensor read failed! Check DATA wire (GPIO 4) and 3.3V power.");
     return false;
   }
   out.temp = t;
@@ -111,7 +111,7 @@ bool readEnvData(EnvReading& out) {
 #endif
 }
 
-// ==================== TASK 1: ĐỌC CẢM BIẾN ĐỊNH KỲ (ƯU TIÊN 2) ====================
+// ==================== TASK 1: PERIODIC SENSOR READ (PRIORITY 2) ====================
 void TaskSensor(void* pvParameters) {
   TickType_t xLastWakeTime = xTaskGetTickCount();
   EnvReading reading;
@@ -124,7 +124,7 @@ void TaskSensor(void* pvParameters) {
   }
 }
 
-// ==================== TASK 2: CẬP NHẬT & NOTIFY BLE (ƯU TIÊN 3) ====================
+// ==================== TASK 2: UPDATE & NOTIFY BLE (PRIORITY 3) ====================
 void TaskBleNotify(void* pvParameters) {
   EnvReading reading;
 
@@ -144,12 +144,12 @@ void TaskBleNotify(void* pvParameters) {
       Serial.printf("[BLE %s] Temp: %.1f C | Hum: %.1f %% | Payload: '%s' (%s)\n",
                     USE_MOCK_SENSOR ? "MOCK" : "DHT11",
                     reading.temp, reading.hum, payload,
-                    connected ? "Da Notify" : "Cho ket noi");
+                    connected ? "Notified" : "Waiting for connection");
     }
   }
 }
 
-// ==================== TASK 3: LED TRẠNG THÁI KHÔNG CHẶN (ƯU TIÊN 1) ====================
+// ==================== TASK 3: NON-BLOCKING STATUS LED (PRIORITY 1) ====================
 void TaskStatusLed(void* pvParameters) {
   for (;;) {
     if (deviceConnected) {
@@ -196,8 +196,8 @@ void setup() {
   xTaskCreate(TaskSensor,    "Sensor",    3072, nullptr, 2, nullptr);
   xTaskCreate(TaskStatusLed, "StatusLed", 2048, nullptr, 1, nullptr);
 
-  Serial.printf("[SYSTEM] ESP32-S3 FreeRTOS BLE Server san sang! (Che do: %s)\n",
-                USE_MOCK_SENSOR ? "MOCK RANDOM" : "DHT11 THAT");
+  Serial.printf("[SYSTEM] ESP32-S3 FreeRTOS BLE Server ready! (Mode: %s)\n",
+                USE_MOCK_SENSOR ? "MOCK RANDOM" : "REAL DHT11");
 }
 
 void loop() {

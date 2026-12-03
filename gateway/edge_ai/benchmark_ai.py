@@ -16,12 +16,12 @@ PERSON_WEIGHT = os.path.join(BASE_DIR, "weights", "yolo11n.pt")
 FIRE_WEIGHT   = os.path.join(BASE_DIR, "weights", "fire_best.pt")
 VALID_IMG_DIR = os.path.join(BASE_DIR, "datasets", "fire_smoke", "valid", "images")
 
-NUM_TEST_IMAGES = 100  # Số ảnh dùng đo trung bình
-WARMUP_FRAMES   = 10   # Số ảnh làm nóng CPU/GPU trước khi bấm giờ
+NUM_TEST_IMAGES = 100  # Number of images used for average measurement
+WARMUP_FRAMES   = 10   # Number of warm-up frames before timing
 
 
 def load_test_frames(limit: int):
-    """Đọc sẵn tối đa `limit` ảnh vào RAM để loại bỏ độ trễ đọc ổ cứng khi đo."""
+    """Preload up to `limit` images into RAM to eliminate disk I/O latency during benchmarking."""
     paths = sorted(glob.glob(os.path.join(VALID_IMG_DIR, "*.*")))[:limit]
     frames = []
     for p in paths:
@@ -53,7 +53,7 @@ def run_benchmark(device: str, frames: list):
             if any(k in str(cname).lower() for k in ("fire", "smoke", "flame"))
         ]
 
-    # Khởi tạo theo dõi % GPU nếu chạy CUDA
+    # Initialize GPU % monitoring if running CUDA
     nvml_handle = None
     if use_cuda and PYNVML_OK:
         try:
@@ -62,9 +62,9 @@ def run_benchmark(device: str, frames: list):
         except Exception:
             pass
 
-    print(f"\n>>> Đang chạy Benchmark trên [{device.upper()}] (FP16={use_half}, {len(frames)} ảnh)...")
+    print(f"\n>>> Running Benchmark on [{device.upper()}] (FP16={use_half}, {len(frames)} images)...")
 
-    # 1. Warm-up (không tính giờ)
+    # 1. Warm-up (not timed)
     for i in range(min(WARMUP_FRAMES, len(frames))):
         person_model.predict(frames[i], classes=[0], conf=0.60, imgsz=640, device=device, half=use_half, verbose=False)
         if fire_model and fire_ids:
@@ -72,7 +72,7 @@ def run_benchmark(device: str, frames: list):
     if use_cuda:
         torch.cuda.synchronize()
 
-    # 2. Đo thời gian thực tế
+    # 2. Measure actual inference time
     latencies_ms = []
     gpu_samples = []
 
@@ -86,7 +86,7 @@ def run_benchmark(device: str, frames: list):
             fire_model.predict(frame, classes=fire_ids, conf=0.45, imgsz=640, device=device, half=use_half, verbose=False)
 
         if use_cuda:
-            torch.cuda.synchronize()  # Bắt buộc chờ GPU tính xong hẳn mới dừng đồng hồ
+            torch.cuda.synchronize()  # Must wait for GPU to finish before stopping timer
         t1 = time.perf_counter()
 
         latencies_ms.append((t1 - t0) * 1000.0)
@@ -116,10 +116,10 @@ def run_benchmark(device: str, frames: list):
 def main():
     frames = load_test_frames(NUM_TEST_IMAGES)
     if not frames:
-        print(f"Không tìm thấy ảnh test tại: {VALID_IMG_DIR}")
+        print(f"No test images found at: {VALID_IMG_DIR}")
         return
 
-    print(f"Đã nạp sẵn {len(frames)} ảnh 640x480 vào RAM.")
+    print(f"Preloaded {len(frames)} 640x480 images into RAM.")
     res_cpu = run_benchmark("cpu", frames)
 
     res_gpu = None
@@ -127,12 +127,12 @@ def main():
         gpu_name = torch.cuda.get_device_name(0)
         res_gpu = run_benchmark("cuda", frames)
     else:
-        gpu_name = "Không có CUDA"
+        gpu_name = "CUDA unavailable"
 
     print("\n" + "=" * 78)
-    print(f"KẾT QUẢ BENCHMARK DUAL-MODEL (Person + Fire/Smoke) | GPU: {gpu_name}")
+    print(f"DUAL-MODEL BENCHMARK RESULTS (Person + Fire/Smoke) | GPU: {gpu_name}")
     print("=" * 78)
-    print(f"| {'Thiết bị':<10} | {'Độ chính xác':<12} | {'Avg (ms)':<10} | {'Min/Max (ms)':<15} | {'AI FPS':<10} | {'GPU %':<7} |")
+    print(f"| {'Device':<10} | {'Precision':<12} | {'Avg (ms)':<10} | {'Min/Max (ms)':<15} | {'AI FPS':<10} | {'GPU %':<7} |")
     print(f"|{'-'*12}|{'-'*14}|{'-'*12}|{'-'*17}|{'-'*12}|{'-'*9}|")
     for r in [res_cpu, res_gpu]:
         if not r:
@@ -142,7 +142,7 @@ def main():
 
     if res_gpu:
         speedup = res_cpu["avg_ms"] / res_gpu["avg_ms"]
-        print(f"\n=> Hệ số tăng tốc GPU (Speedup): {speedup:.2f}x nhanh hơn so với CPU!")
+        print(f"\n=> GPU Speedup Factor: {speedup:.2f}x faster than CPU!")
     print("=" * 78)
 
 

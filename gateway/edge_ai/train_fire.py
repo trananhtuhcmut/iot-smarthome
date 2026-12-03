@@ -7,28 +7,28 @@ BASE_WEIGHT = os.path.join(BASE_DIR, "weights", "yolo11n.pt")
 
 
 def main():
-    # Kiểm tra file data.yaml trước khi train
+    # Check data.yaml before training
     if not os.path.exists(DATA_YAML):
-        print(f"Không tìm thấy {DATA_YAML}. Hãy giải nén dataset từ Roboflow vào đúng thư mục!")
+        print(f"Missing {DATA_YAML}. Please extract the Roboflow dataset into the proper directory!")
         return
 
     model = YOLO(BASE_WEIGHT)
 
-    # Cấu hình tối ưu cho RTX 4050 Laptop (6GB VRAM)
+    # Optimized configuration for RTX 4050 Laptop (6GB VRAM)
     model.train(
         data=DATA_YAML,
-        epochs=50,          # Số vòng học toàn bộ dataset (50 là vừa đẹp cho Transfer Learning)
-        imgsz=640,          # Kích thước ảnh đầu vào khớp lúc inference
-        batch=16,           # Vừa vặn 6GB VRAM (nếu báo Out of Memory thì hạ xuống 8)
-        device=0,           # Ép chạy trên GPU RTX 4050 (index 0)
-        workers=4,          # Số luồng CPU đọc ảnh nạp cho GPU
-        amp=True,           # Automatic Mixed Precision (FP16) tăng tốc trên Tensor Core
-        patience=15,        # Tự dừng sớm (Early Stopping) nếu 15 epoch không tăng mAP nữa
+        epochs=50,          # Total training epochs (50 is ideal for Transfer Learning)
+        imgsz=640,          # Input image size matching inference
+        batch=16,           # Fits 6GB VRAM (lower to 8 if Out of Memory occurs)
+        device=0,           # Force training on GPU RTX 4050 (index 0)
+        workers=4,          # Number of CPU threads loading images for GPU
+        amp=True,           # Automatic Mixed Precision (FP16) acceleration on Tensor Core
+        patience=15,        # Early Stopping if mAP does not improve for 15 epochs
         project=os.path.join(BASE_DIR, "runs"),
         name="fire_yolo11n",
     )
 
 
-# BẮT BUỘC có khối if __name__ == "__main__": trên Windows khi dùng workers > 0!
+# REQUIRED if __name__ == "__main__" guard on Windows when workers > 0!
 if __name__ == "__main__":
     main()

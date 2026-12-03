@@ -10,37 +10,37 @@
 #include "espnow_protocol.h"
 #include "ble_protocol.h"
 
-// ==================== CẤU HÌNH PHẦN CỨNG ====================
+// ==================== HARDWARE CONFIGURATION ====================
 #define PIN_RELAY         26
 #define PIN_BUTTON        27
-#define PIN_LIGHT_AO      34  // ADC1 - cắm chân AO của MH-Sensor khi có hàng
+#define PIN_LIGHT_AO      34  // ADC1 - connect to AO pin of MH-Sensor
 
-// Relay kích mức LOW (tải đấu COM + NO; nếu đấu COM + NC thì đảo ngược 2 dòng này)
+// Relay active HIGH (load wired COM + NO; invert these 2 lines if using COM + NC)
 #define RELAY_OFF          LOW
 #define RELAY_ON           HIGH
 
-// 1 = Giả lập cảm biến ánh sáng, 0 = Đọc thật từ GPIO 34
+// 1 = Simulate light sensor, 0 = Read real value from GPIO 34
 #define MOCK_LIGHT_SENSOR 0
 
-// ==================== CẤU HÌNH ESP-NOW ====================
-// Thay bằng địa chỉ MAC thật của YoloUNO (ESP32-S3)
+// ==================== ESP-NOW CONFIGURATION ====================
+// Replace with the actual MAC address of YoloUNO (ESP32-S3)
 uint8_t S3_HUB_MAC[6] = {0x80, 0xB5, 0x4E, 0xE2, 0x01, 0x14};
 
 const char* TARGET_WIFI_SSID    = "TEN_WIFI_NHA_BAN";
-const uint8_t DEFAULT_WIFI_CHAN = 1; // Khớp FALLBACK_CHANNEL của YoloUNO
+const uint8_t DEFAULT_WIFI_CHAN = 1; // Matches YoloUNO FALLBACK_CHANNEL
 
-// ==================== THÔNG SỐ THỜI GIAN ====================
+// ==================== TIMING PARAMETERS ====================
 const uint32_t TELEMETRY_INTERVAL_MS  = 3000;
 const uint32_t BLE_RESCAN_INTERVAL_MS = 4000;
 const uint32_t BLE_SCAN_DURATION_MS   = 4000;
 
-// ==================== ĐỐI TƯỢNG ĐỒNG BỘ FREERTOS ====================
-SemaphoreHandle_t xStateMutex     = nullptr; // Bảo vệ trạng thái dùng chung
-SemaphoreHandle_t xButtonSem      = nullptr; // Đánh thức TaskButtonRelay từ ISR
-SemaphoreHandle_t xTxImmediateSem = nullptr; // Yêu cầu TaskEspNow gửi ngay lập tức
-QueueHandle_t     xRxCmdQueue     = nullptr; // Hàng đợi lệnh ESP-NOW từ S3
+// ==================== FREERTOS SYNCHRONIZATION OBJECTS ====================
+SemaphoreHandle_t xStateMutex     = nullptr; // Protects shared state
+SemaphoreHandle_t xButtonSem      = nullptr; // Wakes TaskButtonRelay from ISR
+SemaphoreHandle_t xTxImmediateSem = nullptr; // Signals TaskEspNow to transmit immediately
+QueueHandle_t     xRxCmdQueue     = nullptr; // Queue for ESP-NOW commands from S3
 
-// ==================== TRẠNG THÁI DÙNG CHUNG (BẢO VỆ BỞI xStateMutex) ====================
+// ==================== SHARED STATE (PROTECTED BY xStateMutex) ====================
 struct NodeState {
   bool  relayOn   = false;
   bool  awayMode  = false;
@@ -49,7 +49,7 @@ struct NodeState {
   bool  bleOnline = false;
 } nodeState;
 
-// ==================== BIẾN NỘI BỘ ESP-NOW ====================
+// ==================== INTERNAL ESP-NOW VARIABLES ====================
 uint16_t packetSeq = 0;
 uint8_t currentEspNowChannel = DEFAULT_WIFI_CHAN;
 
@@ -58,7 +58,7 @@ volatile bool espNowLastOk       = false;
 volatile bool isHuntingChan      = false;
 volatile uint8_t espNowFailCount = 0;
 
-// ==================== BIẾN NỘI BỘ BLE (NimBLE 2.x) ====================
+// ==================== INTERNAL BLE VARIABLES (NimBLE 2.x) ====================
 NimBLEClient* pBleClient = nullptr;
 NimBLEAddress targetBleAddr;
 volatile bool doBleConnect = false;
@@ -66,13 +66,13 @@ volatile bool bleConnected = false;
 volatile bool bleScanning  = false;
 uint32_t lastBleScanAttempt = 0;
 
-// ==================== ĐIỀU KHIỂN RELAY & ĐỌC ÁNH SÁNG ====================
-// Chỉ gọi hàm này khi ĐÃ giữ xStateMutex
+// ==================== RELAY CONTROL & LIGHT READING ====================
+// Call only while HOLDING xStateMutex
 void applyRelayLocked(bool turnOn) {
   nodeState.relayOn = turnOn;
   digitalWrite(PIN_RELAY, turnOn ? RELAY_ON : RELAY_OFF);
-  Serial.printf("[RELAY] Trang thai: %s (GPIO %d = %d)\n",
-                turnOn ? "BAT (ON)" : "TAT (OFF)",
+  Serial.printf("[RELAY] State: %s (GPIO %d = %d)\n",
+                turnOn ? "ON" : "OFF",
                 PIN_RELAY,
                 turnOn ? RELAY_ON : RELAY_OFF);
 }
@@ -93,7 +93,7 @@ uint16_t readLightLevel() {
 #endif
 }
 
-// ==================== NGẮT PHẦN CỨNG NÚT BẤM (IRAM_ATTR) ====================
+// ==================== BUTTON HARDWARE INTERRUPT (IRAM_ATTR) ====================
 void IRAM_ATTR onButtonISR() {
   BaseType_t xHigherPriorityTaskWoken = pdFALSE;
   xSemaphoreGiveFromISR(xButtonSem, &xHigherPriorityTaskWoken);
@@ -102,42 +102,42 @@ void IRAM_ATTR onButtonISR() {
   }
 }
 
-// ==================== TASK 1: NÚT BẤM & RELAY (CORE 1 - ƯU TIÊN 3) ====================
+// ==================== TASK 1: BUTTON & RELAY (CORE 1 - PRIORITY 3) ====================
 void TaskButtonRelay(void* pvParameters) {
   for (;;) {
-    // Ngủ hoàn toàn cho tới khi có cạnh xuống từ nút bấm
+    // Sleep until falling edge from button
     if (xSemaphoreTake(xButtonSem, portMAX_DELAY) == pdTRUE) {
-      // Chờ 25ms qua nhiễu dội tiếp điểm cơ khí (vẫn bắt kịp thao tác bấm nhanh)
+      // Wait 25ms for mechanical contact debounce (still catches quick presses)
       vTaskDelay(pdMS_TO_TICKS(25));
 
       if (digitalRead(PIN_BUTTON) == LOW) {
         if (xSemaphoreTake(xStateMutex, pdMS_TO_TICKS(100)) == pdTRUE) {
-          Serial.println("[BUTTON] Nhan nut thu cong -> Dao trang thai Relay");
+          Serial.println("[BUTTON] Manual button pressed -> Toggling Relay");
           bool nextState = !nodeState.relayOn;
           if (nextState) {
-            nodeState.awayMode = false; // Tự bật đèn thủ công thì hủy Away Mode
+            nodeState.awayMode = false; // Manual light ON cancels Away Mode
           }
           applyRelayLocked(nextState);
           xSemaphoreGive(xStateMutex);
         }
 
-        // Báo TaskEspNow gửi ngay gói tin đồng bộ lên YoloUNO
+        // Notify TaskEspNow to immediately sync state to YoloUNO
         xSemaphoreGive(xTxImmediateSem);
 
-        // Chờ người dùng nhả nút để không kích đúp nếu giữ lâu
+        // Wait for button release to prevent double-trigger on long press
         while (digitalRead(PIN_BUTTON) == LOW) {
           vTaskDelay(pdMS_TO_TICKS(20));
         }
-        vTaskDelay(pdMS_TO_TICKS(30)); // Chống dội cạnh lên khi nhả nút
+        vTaskDelay(pdMS_TO_TICKS(30)); // Debounce rising edge on release
       }
 
-      // Xóa mọi tín hiệu nhiễu phát sinh thêm trong lúc đang chống dội
+      // Clear any spurious interrupts generated during debounce
       xSemaphoreTake(xButtonSem, 0);
     }
   }
 }
 
-// ==================== XỬ LÝ BLE CLIENT (NimBLE 2.x) ====================
+// ==================== BLE CLIENT HANDLER (NimBLE 2.x) ====================
 void parseBlePayload(const uint8_t* data, size_t len, const char* tag) {
   char buf[32];
   size_t copyLen = (len < sizeof(buf) - 1) ? len : (sizeof(buf) - 1);
@@ -255,13 +255,13 @@ bool connectToBleServer() {
   return true;
 }
 
-// ==================== TASK 2: QUẢN LÝ BLE CLIENT (CORE 0 - ƯU TIÊN 1) ====================
+// ==================== TASK 2: BLE CLIENT MANAGER (CORE 0 - PRIORITY 1) ====================
 void TaskBleClient(void* pvParameters) {
   NimBLEDevice::init("SmartHome_WROOM");
   NimBLEScan* pScan = NimBLEDevice::getScan();
   pScan->setScanCallbacks(&scanCallbacks, false);
   pScan->setInterval(100);
-  pScan->setWindow(45); // Nhường 55% thời gian sóng 2.4GHz cho ESP-NOW
+  pScan->setWindow(45); // Yield 55% of 2.4GHz radio time to ESP-NOW
   pScan->setActiveScan(true);
 
   startBleScan();
@@ -269,7 +269,7 @@ void TaskBleClient(void* pvParameters) {
   for (;;) {
     if (doBleConnect) {
       doBleConnect = false;
-      // Lệnh này có thể block tối đa 5s nhưng chạy trên Core 0 -> KHÔNG ảnh hưởng nút bấm
+      // May block up to 5s, but runs on Core 0 -> does NOT affect button responsiveness
       if (!connectToBleServer()) {
         lastBleScanAttempt = millis();
       }
@@ -282,7 +282,7 @@ void TaskBleClient(void* pvParameters) {
   }
 }
 
-// ==================== XỬ LÝ ESP-NOW & TỰ SĂN KÊNH ====================
+// ==================== ESP-NOW HANDLER & AUTO CHANNEL HUNTING ====================
 bool isBroadcastMac(const uint8_t* mac) {
   for (int i = 0; i < 6; i++) {
     if (mac[i] != 0xFF) return false;
@@ -362,7 +362,7 @@ void onDataRecv(const uint8_t* mac, const uint8_t* data, int len) {
 
 void huntS3Channel() {
   if (isBroadcastMac(S3_HUB_MAC)) {
-    Serial.println("[CANH BAO] S3_HUB_MAC dang la broadcast FF:FF... -> Khong tu san kenh!");
+    Serial.println("[WARNING] S3_HUB_MAC is broadcast FF:FF... -> Skipping auto channel hunt!");
     espNowFailCount = 0;
     return;
   }
@@ -447,19 +447,19 @@ void initEspNow() {
   }
 }
 
-// ==================== TASK 3: GIAO TIẾP ESP-NOW (CORE 1 - ƯU TIÊN 2) ====================
+// ==================== TASK 3: ESP-NOW COMMUNICATION (CORE 1 - PRIORITY 2) ====================
 void TaskEspNow(void* pvParameters) {
   TickType_t lastTxTick = xTaskGetTickCount();
   EspNowPacket cmd;
 
   for (;;) {
-    // 1. Tự săn kênh 1-13 nếu mất ACK 3 lần liên tiếp
+    // 1. Auto-hunt channels 1-13 after 3 consecutive ACK failures
     if (espNowFailCount >= 3) {
       huntS3Channel();
       lastTxTick = xTaskGetTickCount();
     }
 
-    // 2. Chờ lệnh từ YoloUNO (tối đa 20ms để vòng lặp luôn nhẹ CPU)
+    // 2. Wait for command from YoloUNO (max 20ms to keep loop lightweight)
     if (xQueueReceive(xRxCmdQueue, &cmd, pdMS_TO_TICKS(20)) == pdTRUE) {
       if (cmd.msg_type == MSG_COMMAND) {
         if (xSemaphoreTake(xStateMutex, pdMS_TO_TICKS(100)) == pdTRUE) {
@@ -477,7 +477,7 @@ void TaskEspNow(void* pvParameters) {
       }
     }
 
-    // 3. Gửi telemetry ngay nếu nút bấm vừa đổi Relay, hoặc đúng chu kỳ 3 giây
+    // 3. Send telemetry immediately if button toggled Relay, or every 3 seconds
     bool immediateTx = (xSemaphoreTake(xTxImmediateSem, 0) == pdTRUE);
     bool periodicTx  = ((xTaskGetTickCount() - lastTxTick) >= pdMS_TO_TICKS(TELEMETRY_INTERVAL_MS));
 
@@ -493,37 +493,37 @@ void setup() {
   Serial.begin(115200);
   delay(500);
 
-  // Ghi sẵn mức TẮT trước khi set OUTPUT tránh relay kêu lúc cấp nguồn
+  // Pre-write OFF state before setting OUTPUT to avoid relay chatter on power-up
   digitalWrite(PIN_RELAY, RELAY_OFF);
   pinMode(PIN_RELAY, OUTPUT);
 
-  // Nút bấm có điện trở kéo lên ngoài
+  // Button has external pull-up resistor
   pinMode(PIN_BUTTON, INPUT);
 
   analogReadResolution(12);
   analogSetPinAttenuation(PIN_LIGHT_AO, ADC_11db);
 
-  // Tạo các đối tượng đồng bộ FreeRTOS trước khi gắn ngắt và khởi tạo Task
+  // Create FreeRTOS synchronization primitives before attaching interrupts & creating Tasks
   xStateMutex     = xSemaphoreCreateMutex();
   xButtonSem      = xSemaphoreCreateBinary();
   xTxImmediateSem = xSemaphoreCreateBinary();
   xRxCmdQueue     = xQueueCreate(6, sizeof(EspNowPacket));
 
-  // Gắn ngắt cạnh xuống cho nút bấm (phản hồi tức thời)
+  // Attach falling-edge interrupt to button (instant response)
   attachInterrupt(digitalPinToInterrupt(PIN_BUTTON), onButtonISR, FALLING);
 
-  // Khởi tạo Wi-Fi/ESP-NOW trước rồi mới bật Task BLE
+  // Initialize Wi-Fi/ESP-NOW before starting BLE Task
   initEspNow();
 
-  // Khởi chạy 3 Task FreeRTOS ghim rõ từng nhân
+  // Launch 3 FreeRTOS Tasks pinned to specific cores
   xTaskCreatePinnedToCore(TaskButtonRelay, "BtnRelay", 2048, nullptr, 3, nullptr, 1);
   xTaskCreatePinnedToCore(TaskEspNow,      "EspNow",   4096, nullptr, 2, nullptr, 1);
   xTaskCreatePinnedToCore(TaskBleClient,   "BleCli",   6144, nullptr, 1, nullptr, 0);
 
-  Serial.println("[SYSTEM] ESP32-WROOM FreeRTOS san sang (3 Tasks | Dual-Core)!");
+  Serial.println("[SYSTEM] ESP32-WROOM FreeRTOS ready (3 Tasks | Dual-Core)!");
 }
 
 void loop() {
-  // Xóa loopTask mặc định của Arduino để tiết kiệm ~8KB RAM
+  // Delete default Arduino loopTask to save ~8KB RAM
   vTaskDelete(NULL);
 }

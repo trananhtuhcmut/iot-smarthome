@@ -11,15 +11,15 @@
 #include "ui_panel.h"
 
 // =========================================================================
-// 1 = Tu gia lap test man hinh | 0 = Chay ESP-NOW that voi ESP32-S3 (Mem1)
+// 1 = Self-simulate screen test | 0 = Run real ESP-NOW with ESP32-S3 (Mem1)
 // =========================================================================
 #define USE_MOCK_DATA 0
 
-// Nguong canh bao nhiet do cuc bo tren LCD (tu dong bat popup khi >= 30.0 C)
+// Local temperature alert threshold on LCD (auto-popup when >= 30.0 C)
 #define TEMP_ALERT_THRESHOLD_C 30.0f
 #define TEMP_ALERT_CLEAR_C     29.0f
 
-// Cau hinh phan cung ESP32-2432S028 (CYD 2.8")
+// Hardware configuration for ESP32-2432S028 (CYD 2.8")
 #define SCREEN_WIDTH  320
 #define SCREEN_HEIGHT 240
 #define TFT_BL_PIN    21
@@ -366,7 +366,7 @@ void loop() {
       ui_panel_hide_alert();
     }
 
-    // Canh bao qua nhiet cuc bo tren LCD (hoat dong ke ca khi mat MQTT)
+    // Local overheat alert on LCD (works even when MQTT is offline)
     if (pkt.msg_type == MSG_STATE_SYNC || pkt.msg_type == MSG_TELEMETRY) {
       if (pkt.ble_online != 0 && !isnan(pkt.temperature)) {
         if (!g_localTempAlertActive && pkt.temperature >= TEMP_ALERT_THRESHOLD_C) {

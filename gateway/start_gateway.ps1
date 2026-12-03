@@ -1,11 +1,11 @@
 param(
-    [switch]$WithMock  # Thêm cờ -WithMock nếu muốn chạy kèm mạch ESP32-S3 giả lập
+    [switch]$WithMock  # Add -WithMock flag to also run the simulated ESP32-S3 hub
 )
 
 $GatewayDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $MosquittoExe = "C:\Program Files\mosquitto\mosquitto.exe"
 
-Write-Host "=== KHOI DONG LOCAL IOT GATEWAY (LAYER 2) ===" -ForegroundColor Cyan
+Write-Host "=== STARTING LOCAL IOT GATEWAY (LAYER 2) ===" -ForegroundColor Cyan
 
 # 1. Mosquitto MQTT Broker
 Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$GatewayDir'; & '$MosquittoExe' -c .\mosquitto\mosquitto.conf -v"
@@ -22,10 +22,10 @@ Start-Sleep -Seconds 1
 # 4. Edge AI GPU Worker (YOLO11n Person + Fire/Smoke, port 8001)
 Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$GatewayDir'; python .\edge_ai\ai_worker.py"
 
-# 5. (Tùy chọn) Mạch giả lập ESP32-S3 khi chưa cắm phần cứng thật
+# 5. (Optional) Simulated ESP32-S3 hub when real hardware is not connected
 if ($WithMock) {
     Start-Sleep -Seconds 1
     Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$GatewayDir'; python .\mock_tools\mock_s3_hub.py"
 }
 
-Write-Host "Da khoi chay xong! Mo trinh duyet tai: http://127.0.0.1:8000" -ForegroundColor Green
+Write-Host "Startup complete! Open browser at: http://127.0.0.1:8000" -ForegroundColor Green

@@ -66,10 +66,10 @@ void TaskNeoPixelAndBootBtn(void* pvParameters) {
 
       uint32_t color = 0;
       switch (st) {
-        case NET_INIT:             color = strip.Color(255, 0, 0);   break; // Đỏ
-        case NET_ONLINE:           color = strip.Color(0, 255, 0);   break; // Xanh lá
-        case NET_MQTT_OFFLINE_LAN: color = strip.Color(180, 0, 255); break; // Tím
-        case NET_WIFI_OFFLINE_AP:  color = strip.Color(0, 0, 255);   break; // Xanh dương
+        case NET_INIT:             color = strip.Color(255, 0, 0);   break; // Red
+        case NET_ONLINE:           color = strip.Color(0, 255, 0);   break; // Green
+        case NET_MQTT_OFFLINE_LAN: color = strip.Color(180, 0, 255); break; // Purple
+        case NET_WIFI_OFFLINE_AP:  color = strip.Color(0, 0, 255);   break; // Blue
       }
 
       for (int i = 0; i < LED_COUNT; i++) {

@@ -13,12 +13,12 @@ import paho.mqtt.client as mqtt
 from pydantic import BaseModel
 import uvicorn
 
-# Nạp cấu hình từ gateway/.env
+# Load configuration from gateway/.env
 load_dotenv(os.path.join(os.path.dirname(__file__), "..", ".env"))
 LOCAL_MQTT_HOST = os.getenv("LOCAL_MQTT_HOST", "127.0.0.1")
 LOCAL_MQTT_PORT = int(os.getenv("LOCAL_MQTT_PORT", "1883"))
 
-# Topics theo Hợp đồng 2 (bản mới nhất)
+# Topics per Contract 2 (latest)
 TOPIC_TELEMETRY    = "smarthome/bedroom/telemetry"
 TOPIC_HUB_STATUS   = "smarthome/hub/status"
 TOPIC_CMD_SWITCH   = "smarthome/cmd/switch"
@@ -30,7 +30,7 @@ TOPIC_GW_STATUS    = "smarthome/gateway/status"
 STATIC_DIR = os.path.join(os.path.dirname(__file__), "static")
 
 
-# --- Model kiểm tra dữ liệu đầu vào cho API (Pydantic) ---
+# --- Input validation models for API (Pydantic) ---
 class SwitchCommand(BaseModel):
     switch: str = "sw1_bed_light"
     state: bool
@@ -47,7 +47,7 @@ class TestAlertCommand(BaseModel):
     message: str = "ALERT: INTRUDER DETECTED (TEST)"
 
 
-# --- Trạng thái tổng hợp lưu trong RAM của Web Server ---
+# --- Aggregated state stored in Web Server RAM ---
 state = {
     "hub": {
         "online": False,
@@ -87,11 +87,11 @@ state = {
     },
 }
 
-# Lưu 30 mẫu cảm biến gần nhất để vẽ đồ thị & 25 dòng log sự kiện
+# Store last 30 sensor samples for charts & 25 event log lines
 sensor_history = deque(maxlen=30)
 event_logs = deque(maxlen=25)
 
-# Tập các trình duyệt đang mở WebSocket và tham chiếu tới asyncio event loop
+# Active WebSocket browser connections and reference to asyncio event loop
 ws_clients: Set[WebSocket] = set()
 main_loop: asyncio.AbstractEventLoop | None = None
 
@@ -105,7 +105,7 @@ def add_log(source: str, text: str):
 
 
 def build_snapshot() -> dict:
-    """Đóng gói toàn bộ trạng thái hiện tại gửi xuống trình duyệt."""
+    """Package the entire current state to send to the browser."""
     return {
         "type": "state",
         "state": state,
@@ -115,7 +115,7 @@ def build_snapshot() -> dict:
 
 
 async def broadcast_state():
-    """Đẩy dữ liệu mới tới tất cả các trình duyệt (PC, điện thoại) đang kết nối."""
+    """Push updated data to all connected browsers (PC, mobile)."""
     if not ws_clients:
         return
     payload = build_snapshot()
@@ -130,13 +130,13 @@ async def broadcast_state():
 
 
 def notify_clients_from_thread():
-    """Cầu nối an toàn từ luồng Paho-MQTT sang luồng Asyncio của FastAPI."""
+    """Thread-safe bridge from Paho-MQTT thread to FastAPI Asyncio loop."""
     if main_loop and main_loop.is_running():
         asyncio.run_coroutine_threadsafe(broadcast_state(), main_loop)
 
 
 # =========================================================
-# PHẦN MQTT CLIENT (CHẠY TRÊN LUỒNG NỀN)
+# MQTT CLIENT (RUNS ON BACKGROUND THREAD)
 # =========================================================
 mqtt_client = mqtt.Client(
     callback_api_version=mqtt.CallbackAPIVersion.VERSION2,
@@ -263,7 +263,7 @@ mqtt_client.on_message = on_mqtt_message
 
 
 # =========================================================
-# VÒNG ĐỜI KHỞI ĐỘNG / TẮT FASTAPI (LIFESPAN)
+# FASTAPI STARTUP / SHUTDOWN LIFECYCLE (LIFESPAN)
 # =========================================================
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -280,7 +280,7 @@ app = FastAPI(title="SmartHome Local LAN Web UI (T10)", lifespan=lifespan)
 
 
 # =========================================================
-# CÁC ĐƯỜNG DẪN WEB, REST API & WEBSOCKET
+# WEB ROUTES, REST API & WEBSOCKET ENDPOINTS
 # =========================================================
 @app.get("/")
 async def index():
@@ -308,7 +308,7 @@ async def cmd_switch(cmd: SwitchCommand):
 
 @app.post("/api/cmd/mode")
 async def cmd_mode(cmd: ModeCommand):
-    # Đúng key "turn_off_light" theo Hợp đồng 2 mới nhất
+    # Use "turn_off_light" key per latest Contract 2
     payload = {
         "away_mode": cmd.away_mode,
         "turn_off_light": cmd.away_mode,
@@ -334,7 +334,7 @@ async def cmd_clear_alert():
 
 @app.post("/api/test/alert")
 async def trigger_test_alert(cmd: TestAlertCommand):
-    """Nút giả lập cảnh báo AI để test luồng cảnh báo trước khi làm Giai đoạn 4."""
+    """Simulated AI alert button for testing the alert flow before Phase 4."""
     payload = {
         "alert_code": cmd.alert_code,
         "event": cmd.event,
@@ -351,10 +351,10 @@ async def websocket_endpoint(ws: WebSocket):
     await ws.accept()
     ws_clients.add(ws)
     try:
-        # Vừa mở trang là gửi ngay dữ liệu mới nhất + lịch sử đồ thị
+        # Send latest data + chart history immediately on page open
         await ws.send_json(build_snapshot())
         while True:
-            # Giữ kết nối mở, nhận ping từ trình duyệt nếu có
+            # Keep connection open, receive ping from browser if any
             await ws.receive_text()
     except WebSocketDisconnect:
         ws_clients.discard(ws)
@@ -363,5 +363,5 @@ async def websocket_endpoint(ws: WebSocket):
 
 
 if __name__ == "__main__":
-    # 0.0.0.0 để cả máy PC lẫn điện thoại trong mạng LAN đều truy cập được
+    # 0.0.0.0 allows both PC and mobile devices on the LAN to access
     uvicorn.run(app, host="0.0.0.0", port=8000)
