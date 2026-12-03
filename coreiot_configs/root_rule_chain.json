@@ -460,7 +460,7 @@
           "bccTemplate": null,
           "subjectTemplate": "[SmartHome Alert] Edge AI Alert (${deviceName})",
           "mailBodyType": "false",
-          "bodyTemplate": "Edge AI alert (${type}) detected on ${deviceName}. Please check immediately!"
+          "bodyTemplate": "Edge AI alert ($[type]) detected on ${deviceName}. Please check immediately!"
         },
         "additionalInfo": {
           "description": "",
