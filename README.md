@@ -25,26 +25,8 @@ This project implements a **Local-First, Three-Tier IoT Architecture** that keep
 
 ### System Architecture
 
-```mermaid
-flowchart LR
-    subgraph L1["Layer 1: Embedded Nodes & HMI (ESP32)"]
-        BLE["BLE_Env_Sensor<br/>(ESP32 + DHT11)"] -->|"BLE GATT (T03)"| WROOM["Bedroom_Node<br/>(ESP32-WROOM + LDR + Relay)"]
-        WROOM <-->|"ESP-NOW (T06)"| HUB["YoloUNO_Hub<br/>(ESP32-S3 + Web UI T07)"]
-        LVGL["2.8-inch LVGL Panel<br/>(CYD HMI - N03)"] <-->|"ESP-NOW (T06)"| HUB
-    end
 
-    subgraph L2["Layer 2: Local IoT Gateway (PC + RTX 4050)"]
-        HUB <-->|"Local MQTT :1883"| BROKER["Eclipse Mosquitto"]
-        BROKER <--> CORE["Gateway Core (T08, T15)<br/>SQLite WAL + OTA Proxy :8088"]
-        BROKER <--> LANUI["FastAPI LAN Web UI (T10)<br/>Zero-CDN :8000"]
-        CAM["USB Webcam"] --> AI["Edge AI Worker (T09, N04)<br/>YOLO11n CUDA + MJPEG :8001"]
-        AI <--> BROKER
-    end
-
-    subgraph L3["Layer 3: CoreIOT Cloud"]
-        CORE <-->|"MQTT Gateway API<br/>v1/gateway/*"| CLOUD["CoreIOT Platform<br/>Dashboard (T11) · RuleChain (T12)<br/>Alerts (T13) · OTA Server (T14)"]
-    end
-```
+<img width="1920" height="1080" alt="IOT BTL (1)" src="https://github.com/user-attachments/assets/5535afd4-ab2f-4185-8839-53bf7382aa88" />
 
 ---
 
