@@ -15,9 +15,9 @@
 // =========================================================================
 #define USE_MOCK_DATA 0
 
-// Local temperature alert threshold on LCD (auto-popup when >= 30.0 C)
-#define TEMP_ALERT_THRESHOLD_C 30.0f
-#define TEMP_ALERT_CLEAR_C     29.0f
+// Local temperature alert threshold on LCD (auto-popup when >= 40.0 C)
+#define TEMP_ALERT_THRESHOLD_C 40.0f
+#define TEMP_ALERT_CLEAR_C     39.0f
 
 // Hardware configuration for ESP32-2432S028 (CYD 2.8")
 #define SCREEN_WIDTH  320

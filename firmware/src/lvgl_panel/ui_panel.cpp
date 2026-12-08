@@ -285,7 +285,7 @@ static void on_theme_cycle(lv_event_t *e) {
 
 static void on_test_alert_btn(lv_event_t *e) {
   LV_UNUSED(e);
-  ui_panel_show_alert("HIGH TEMP ALERT", "Temperature exceeded 35.0 C!\nCooling relay activated.");
+  ui_panel_show_alert("HIGH TEMPERATURE ALERT", "High temperature: >= 40.0 C!\nCheck bedroom immediately.");
 }
 
 static lv_obj_t *create_status_pill(lv_obj_t *parent, int x, int y, const char *name,

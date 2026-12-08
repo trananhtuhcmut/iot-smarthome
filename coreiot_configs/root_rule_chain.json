@@ -9,7 +9,7 @@
     "additionalInfo": null
   },
   "metadata": {
-    "version": 3,
+    "version": 8,
     "firstNodeIndex": 6,
     "nodes": [
       {
@@ -179,7 +179,7 @@
         "configuration": {
           "scriptLang": "TBEL",
           "alarmDetailsBuildJs": "var details = {};\nif (metadata.prevAlarmDetails) {\n    details = JSON.parse(metadata.prevAlarmDetails);\n    //remove prevAlarmDetails from metadata\n    delete metadata.prevAlarmDetails;\n    //now metadata is the same as it comes IN this rule node\n}\n\n\nreturn details;",
-          "alarmDetailsBuildTbel": "return {\r\n    temperature: msg.temperature,\r\n    alert: \"Room temperature is over 40 °C!\"\r\n};",
+          "alarmDetailsBuildTbel": "return {\r\n    temperature: msg.temperature,\r\n    alert: \"Room temperature is over 30 °C!\"\r\n};",
           "useMessageAlarmData": false,
           "overwriteAlarmDetails": false,
           "alarmType": "High Temperature",
@@ -192,7 +192,7 @@
         },
         "additionalInfo": {
           "description": "",
-          "layoutX": 630,
+          "layoutX": 651,
           "layoutY": 551
         }
       },
@@ -261,8 +261,8 @@
         },
         "additionalInfo": {
           "description": "",
-          "layoutX": 121,
-          "layoutY": 726
+          "layoutX": 120,
+          "layoutY": 755
         }
       },
       {
@@ -364,7 +364,7 @@
         "configuration": {
           "scriptLang": "TBEL",
           "alarmDetailsBuildJs": "var details = {};\nif (metadata.prevAlarmDetails) {\n    details = JSON.parse(metadata.prevAlarmDetails);\n    delete metadata.prevAlarmDetails;\n}\nreturn details;",
-          "alarmDetailsBuildTbel": "return {\r\n    ai_event: msg.ai_event,\r\n    ai_confidence: msg.ai_confidence,\r\n    alert: \"ALERT: FIRE DETECTED!\"\r\n};",
+          "alarmDetailsBuildTbel": "return {\r\n    ai_event: msg.ai_event,\r\n    ai_confidence: msg.ai_confidence,\r\n    alert: \"FIRE ALERT!\"\r\n};",
           "useMessageAlarmData": false,
           "overwriteAlarmDetails": false,
           "alarmType": "Fire Detected",
@@ -391,7 +391,7 @@
         "configuration": {
           "scriptLang": "TBEL",
           "alarmDetailsBuildJs": "var details = {};\nif (metadata.prevAlarmDetails) {\n    details = JSON.parse(metadata.prevAlarmDetails);\n    delete metadata.prevAlarmDetails;\n}\nreturn details;",
-          "alarmDetailsBuildTbel": "return {\r\n    ai_event: msg.ai_event,\r\n    ai_confidence: msg.ai_confidence,\r\n    alert: \"ALERT: INTRUDER DETECTED!\"\r\n};",
+          "alarmDetailsBuildTbel": "return {\r\n    ai_event: msg.ai_event,\r\n    ai_confidence: msg.ai_confidence,\r\n    alert: \"INTRUSION ALERT!\"\r\n};",
           "useMessageAlarmData": false,
           "overwriteAlarmDetails": false,
           "alarmType": "Intrusion Detected",
