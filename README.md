@@ -11,7 +11,7 @@
 [![SQLite](https://img.shields.io/badge/Offline%20Queue-SQLite%20WAL-003B57?logo=sqlite&logoColor=white)](gateway/core/offline_db.py)
 [![CoreIOT](https://img.shields.io/badge/Cloud-CoreIOT%20Gateway%20API-00897B)](coreiot_configs/)
 
-*Group **AntiIoT** — Class CC02 — Ho Chi Minh City University of Technology (HCMUT)*
+*Group **AntiIoT** - Class CC02 - Course: IoT Development - Semester 261 - Ho Chi Minh City University of Technology (HCMUT)*
 
 </div>
 
@@ -28,13 +28,13 @@ This project implements a **Local-First, Three-Tier IoT Architecture** that keep
 ```mermaid
 flowchart LR
     subgraph L1["Layer 1: Embedded Nodes & HMI (ESP32)"]
-        BLE["BLE_Env_Sensor<br/>(ESP32 + DHT11)"] -- "BLE GATT (T03)" --> WROOM["Bedroom_Node<br/>(ESP32-WROOM + LDR + Relay)"]
-        WROOM <-- "ESP-NOW (T06)" --> HUB["YoloUNO_Hub<br/>(ESP32-S3 + Web UI T07)"]
-        LVGL["2.8" LVGL Panel<br/>(CYD HMI - N03)"] <-- "ESP-NOW (T06)" --> HUB
+        BLE["BLE_Env_Sensor<br/>(ESP32 + DHT11)"] -->|"BLE GATT (T03)"| WROOM["Bedroom_Node<br/>(ESP32-WROOM + LDR + Relay)"]
+        WROOM <-->|"ESP-NOW (T06)"| HUB["YoloUNO_Hub<br/>(ESP32-S3 + Web UI T07)"]
+        LVGL["2.8-inch LVGL Panel<br/>(CYD HMI - N03)"] <-->|"ESP-NOW (T06)"| HUB
     end
 
     subgraph L2["Layer 2: Local IoT Gateway (PC + RTX 4050)"]
-        HUB <-- "Local MQTT :1883" --> BROKER["Eclipse Mosquitto"]
+        HUB <-->|"Local MQTT :1883"| BROKER["Eclipse Mosquitto"]
         BROKER <--> CORE["Gateway Core (T08, T15)<br/>SQLite WAL + OTA Proxy :8088"]
         BROKER <--> LANUI["FastAPI LAN Web UI (T10)<br/>Zero-CDN :8000"]
         CAM["USB Webcam"] --> AI["Edge AI Worker (T09, N04)<br/>YOLO11n CUDA + MJPEG :8001"]
@@ -42,7 +42,7 @@ flowchart LR
     end
 
     subgraph L3["Layer 3: CoreIOT Cloud"]
-        CORE <-- "MQTT Gateway API<br/>v1/gateway/*" --> CLOUD["CoreIOT Platform<br/>Dashboard (T11) · RuleChain (T12)<br/>Alerts (T13) · OTA Server (T14)"]
+        CORE <-->|"MQTT Gateway API<br/>v1/gateway/*"| CLOUD["CoreIOT Platform<br/>Dashboard (T11) · RuleChain (T12)<br/>Alerts (T13) · OTA Server (T14)"]
     end
 ```
 
@@ -157,7 +157,7 @@ gateway/
 * **OS & Runtime:** Windows 10/11 (64-bit), Python `3.10`–`3.12`, [Eclipse Mosquitto](https://mosquitto.org/download/) (`C:\Program Files\mosquitto\mosquitto.exe`).
 * **GPU (recommended for `N04`):** NVIDIA CUDA-capable GPU (tested on **RTX 4050 Laptop GPU 6GB VRAM** with PyTorch `cu124`). Set `AI_DEVICE=cpu` to run without a GPU.
 
-#### Step 1 — Install Python Dependencies
+#### Step 1 - Install Python Dependencies
 ```powershell
 cd gateway
 
@@ -172,7 +172,7 @@ pip install -r requirements-ai.txt
 python -c "import torch; print('CUDA:', torch.cuda.is_available(), '| GPU:', torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'CPU')"
 ```
 
-#### Step 2 — Stop Default Windows Mosquitto Service & Open Firewall Ports
+#### Step 2 - Stop Default Windows Mosquitto Service & Open Firewall Ports
 1. Open `services.msc` (`Win + R`), stop **Mosquitto Broker**, and set Startup type to **Manual** (avoids port `1883` binding conflicts).
 2. Run PowerShell as **Administrator** to allow inbound LAN connections for MQTT, Web UI, MJPEG Video, and Proxied OTA:
 
@@ -183,7 +183,7 @@ New-NetFirewallRule -DisplayName "SmartHome EdgeAI 8001" -Direction Inbound -Pro
 New-NetFirewallRule -DisplayName "SmartHome OTA 8088"    -Direction Inbound -Protocol TCP -LocalPort 8088 -Action Allow
 ```
 
-#### Step 3 — Configure `gateway/.env`
+#### Step 3 - Configure `gateway/.env`
 ```powershell
 copy .env.example .env
 ```
@@ -256,7 +256,7 @@ coreiot_configs/
 | CoreIOT Sub-Device | Telemetry Keys | Inbound RPC (`v1/gateway/rpc`) |
 | :--- | :--- | :--- |
 | **`Bedroom_Node`** | `espnow_online`, `light`, `sw1_bed_light` | `setSwitch` (`{"switch": "sw1_bed_light", "state": true/false}`) |
-| **`BLE_Env_Sensor`** | `temperature`, `humidity`, `ble_online` | — *(sensor telemetry only)* |
+| **`BLE_Env_Sensor`** | `temperature`, `humidity`, `ble_online` | - *(sensor telemetry only)* |
 | **`YoloUNO_Hub`** | `online`, `away_mode`, `fw_version`, `wifi_channel`, `rssi`, `ip` | `setAwayMode` (`{"away_mode": true/false}`) |
 | **`Edge_AI_Cam`** | `ai_event`, `ai_confidence`, `fps`, `gpu_util` | `ackAlert` (`{"clear": true}`) |
 
